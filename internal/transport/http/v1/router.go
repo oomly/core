@@ -1,7 +1,7 @@
 package v1
 
 import (
-	"grow-together/internal/db"
+	"oomly/internal/db"
 
 	"github.com/labstack/echo/v4"
 )

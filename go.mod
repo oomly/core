@@ -1,4 +1,4 @@
-module grow-together
+module oomly
 
 go 1.26
 

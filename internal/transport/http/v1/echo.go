@@ -3,7 +3,7 @@ package v1
 import (
 	"net/http"
 
-	"grow-together/pkg/apiresponse"
+	"oomly/pkg/apiresponse"
 
 	"github.com/labstack/echo/v4"
 )

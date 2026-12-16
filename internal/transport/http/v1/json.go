@@ -7,7 +7,7 @@ import (
 	"mime"
 	"net/http"
 
-	"grow-together/pkg/apierror"
+	"oomly/pkg/apierror"
 
 	"github.com/labstack/echo/v4"
 )

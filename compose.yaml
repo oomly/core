@@ -1,10 +1,10 @@
-x-database-url: &database-url "postgres://postgres:postgres@db:5432/grow_together?sslmode=disable"
+x-database-url: &database-url "postgres://postgres:postgres@db:5432/oomly?sslmode=disable"
 
 services:
   db:
     image: postgres:17-alpine
     environment:
-      POSTGRES_DB: grow_together
+      POSTGRES_DB: oomly
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres
     volumes:

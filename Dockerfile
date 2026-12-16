@@ -10,7 +10,7 @@ COPY pkg ./pkg
 ARG COMMIT=unknown
 ARG BRANCH=unknown
 RUN CGO_ENABLED=0 go build -trimpath \
-    -ldflags "-X grow-together/internal/version.Commit=${COMMIT} -X grow-together/internal/version.Branch=${BRANCH}" \
+    -ldflags "-X oomly/internal/version.Commit=${COMMIT} -X oomly/internal/version.Branch=${BRANCH}" \
     -o /out/api ./cmd/api
 
 FROM alpine:3.22

@@ -3,17 +3,17 @@ package app
 import (
 	"context"
 	"fmt"
-	"grow-together/internal/config"
-	"grow-together/internal/db"
-	"grow-together/internal/version"
-	"grow-together/pkg/log"
+	"oomly/internal/config"
+	"oomly/internal/db"
+	"oomly/internal/version"
+	"oomly/pkg/log"
 	"log/slog"
 	"os"
 	"os/signal"
 	"syscall"
 	"time"
 
-	httpserver "grow-together/internal/transport/http"
+	httpserver "oomly/internal/transport/http"
 )
 
 type App struct {

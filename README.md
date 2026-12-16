@@ -1,4 +1,4 @@
-# Grow Together API
+# Oomly API
 
 A starter HTTP API built with Go 1.26 and Echo. The project is based on [apigo](https://github.com/jus1d/apigo).
 

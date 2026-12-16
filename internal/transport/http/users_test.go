@@ -7,12 +7,12 @@ import (
 	"strings"
 	"testing"
 
-	"grow-together/internal/config"
-	"grow-together/internal/db"
-	"grow-together/internal/testpostgres"
-	apphttp "grow-together/internal/transport/http"
-	"grow-together/pkg/apierror"
-	"grow-together/pkg/apiresponse"
+	"oomly/internal/config"
+	"oomly/internal/db"
+	"oomly/internal/testpostgres"
+	apphttp "oomly/internal/transport/http"
+	"oomly/pkg/apierror"
+	"oomly/pkg/apiresponse"
 
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/require"

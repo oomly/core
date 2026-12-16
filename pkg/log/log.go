@@ -2,8 +2,8 @@ package log
 
 import (
 	"fmt"
-	"grow-together/internal/config"
-	"grow-together/pkg/log/prettyslog"
+	"oomly/internal/config"
+	"oomly/pkg/log/prettyslog"
 	"log/slog"
 	"os"
 )

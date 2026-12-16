@@ -6,10 +6,10 @@ import (
 	"net/http"
 	"strings"
 
-	"grow-together/pkg/apierror"
-	"grow-together/pkg/apiresponse"
-	"grow-together/pkg/log/sl"
-	"grow-together/pkg/requestid"
+	"oomly/pkg/apierror"
+	"oomly/pkg/apiresponse"
+	"oomly/pkg/log/sl"
+	"oomly/pkg/requestid"
 
 	"github.com/labstack/echo/v4"
 )

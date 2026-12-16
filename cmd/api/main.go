@@ -1,9 +1,9 @@
 package main
 
 import (
-	"grow-together/internal/config"
-	"grow-together/internal/pkg/app"
-	"grow-together/pkg/log/sl"
+	"oomly/internal/config"
+	"oomly/internal/pkg/app"
+	"oomly/pkg/log/sl"
 	"log/slog"
 	"os"
 )

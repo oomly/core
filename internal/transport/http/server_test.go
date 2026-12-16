@@ -1,7 +1,7 @@
 package http_test
 
 import (
-	"grow-together/internal/config"
+	"oomly/internal/config"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	apphttp "grow-together/internal/transport/http"
+	apphttp "oomly/internal/transport/http"
 
 	"github.com/stretchr/testify/assert"
 )

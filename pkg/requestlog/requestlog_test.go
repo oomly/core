@@ -2,7 +2,7 @@ package requestlog
 
 import (
 	"errors"
-	"grow-together/pkg/apierror"
+	"oomly/pkg/apierror"
 	"net/http"
 	"net/http/httptest"
 	"testing"

@@ -4,7 +4,7 @@ import (
 	"net/http"
 	"time"
 
-	"grow-together/pkg/apierror"
+	"oomly/pkg/apierror"
 
 	"github.com/labstack/echo/v4"
 	echomw "github.com/labstack/echo/v4/middleware"

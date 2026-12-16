@@ -8,9 +8,9 @@ import (
 	"strings"
 	"testing"
 
-	"grow-together/internal/config"
-	apphttp "grow-together/internal/transport/http"
-	"grow-together/pkg/apierror"
+	"oomly/internal/config"
+	apphttp "oomly/internal/transport/http"
+	"oomly/pkg/apierror"
 
 	"github.com/labstack/echo/v4"
 	"github.com/prometheus/client_golang/prometheus"

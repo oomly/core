@@ -6,7 +6,7 @@ import (
 	"errors"
 	"fmt"
 
-	dbsql "grow-together/internal/db/internal"
+	dbsql "oomly/internal/db/internal"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 )

@@ -2,9 +2,9 @@ package v1
 
 import (
 	"errors"
-	"grow-together/internal/db"
-	"grow-together/pkg/apierror"
-	"grow-together/pkg/apiresponse"
+	"oomly/internal/db"
+	"oomly/pkg/apierror"
+	"oomly/pkg/apiresponse"
 	"net/http"
 	"strings"
 	"unicode/utf8"

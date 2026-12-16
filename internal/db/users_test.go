@@ -4,8 +4,8 @@ import (
 	"strings"
 	"testing"
 
-	"grow-together/internal/db"
-	"grow-together/internal/testpostgres"
+	"oomly/internal/db"
+	"oomly/internal/testpostgres"
 
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/stretchr/testify/require"

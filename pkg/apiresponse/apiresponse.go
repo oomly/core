@@ -1,8 +1,8 @@
 package apiresponse
 
 import (
-	"grow-together/pkg/apierror"
-	"grow-together/pkg/requestid"
+	"oomly/pkg/apierror"
+	"oomly/pkg/requestid"
 
 	"github.com/labstack/echo/v4"
 )

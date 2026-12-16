@@ -2,7 +2,7 @@ package requestlog
 
 import (
 	"fmt"
-	"grow-together/pkg/requestid"
+	"oomly/pkg/requestid"
 	"log/slog"
 	"time"
 
