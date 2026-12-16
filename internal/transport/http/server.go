@@ -34,15 +34,13 @@ func NewServer(c *config.Config, database *db.DB) *Server {
 	e.Use(requestlog.Completed)
 	e.Use(respondToErrors)
 	e.Use(middleware.Recover)
+	if c.Env == config.EnvLocal || c.Env == config.EnvDevelopment {
+		e.Use(echomw.CORS())
+	}
 	e.Use(middleware.BodyLimit("4M"))
 	e.Use(middleware.RateLimit())
 	e.Use(middleware.Timeout(c.Server.Timeout))
 	e.Pre(echomw.RemoveTrailingSlash())
-
-	switch c.Env {
-	case config.EnvLocal, config.EnvDevelopment:
-		e.Use(middleware.CORS)
-	}
 
 	e.GET("/liveness", liveness)
 	e.GET("/readiness", func(c echo.Context) error {
