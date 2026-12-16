@@ -62,3 +62,11 @@ the Git commit and branch in the binary for startup logs.
 
 `make lint` checks for bugs, unchecked errors, and Go formatting issues using the
 version of golangci-lint pinned in the Makefile.
+
+To include PostgreSQL integration tests, set `TEST_DATABASE_URL` to a
+PostgreSQL connection URL whose role can create schemas in the database. Tests
+apply the repository's migrations in isolated schemas and drop them when done.
+
+```sh
+TEST_DATABASE_URL='postgres://postgres:postgres@127.0.0.1:5432/oomly_test?sslmode=disable' go test -race -cover ./...
+```
