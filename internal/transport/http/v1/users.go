@@ -7,6 +7,7 @@ import (
 	"grow-together/pkg/apiresponse"
 	"net/http"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/google/uuid"
 	"github.com/labstack/echo/v4"
@@ -26,6 +27,9 @@ func bindUser(c echo.Context) (userInput, error) {
 	input.DisplayName = strings.TrimSpace(input.DisplayName)
 	if input.Username == "" || input.DisplayName == "" {
 		return userInput{}, apierror.New(http.StatusBadRequest, apierror.CodeInvalidRequest, "username and display_name are required", "")
+	}
+	if utf8.RuneCountInString(input.Username) > 64 || utf8.RuneCountInString(input.DisplayName) > 100 {
+		return userInput{}, apierror.New(http.StatusBadRequest, apierror.CodeInvalidRequest, "username or display_name is too long", "Use up to 64 characters for username and 100 for display_name")
 	}
 	return *input, nil
 }

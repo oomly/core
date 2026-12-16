@@ -44,7 +44,7 @@ Version 1 routes are under `/api/v1`. Prometheus metrics are available at `/metr
 | PUT | `/api/v1/users/{id}` | `200 OK` |
 | DELETE | `/api/v1/users/{id}` | `204 No Content` |
 
-Send both `username` and `display_name` in the JSON body for POST and PUT. PostgreSQL assigns the UUID and creation timestamp, and the update query refreshes `updated_at`. An existing username returns `409 Conflict`. A missing user returns `404 Not Found`.
+Send both `username` (1–64 characters) and `display_name` (1–100 characters) as `application/json` for POST and PUT. The API trims surrounding whitespace. The length constraints apply to new and updated rows; existing longer names remain readable and must be shortened on their next update. PostgreSQL assigns the UUID and creation timestamp, and the update query refreshes `updated_at`. An existing username returns `409 Conflict`. A missing user returns `404 Not Found`.
 
 ## Database code generation
 
