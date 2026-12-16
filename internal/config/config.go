@@ -1,10 +1,11 @@
 package config
 
 import (
-	"grow-together/pkg/log/sl"
-	"grow-together/pkg/validate"
+	"errors"
+	"fmt"
 	"log/slog"
 	"os"
+	"strings"
 	"time"
 
 	"github.com/ilyakaznacheev/cleanenv"
@@ -20,52 +21,56 @@ const (
 )
 
 type Config struct {
-	DatabaseURL string `yaml:"-"`
-	Env         Env    `yaml:"env" env:"ENV" required:"true"`
-	Server      Server `yaml:"http" required:"true"`
+	DatabaseURL string `yaml:"-" env:"DATABASE_URL"`
+	Env         Env    `yaml:"env" env:"ENV"`
+	Server      Server `yaml:"http"`
 }
 
 type Server struct {
-	Address     string        `yaml:"address" env:"HTTP_ADDRESS" required:"true"`
-	Timeout     time.Duration `yaml:"timeout" default:"4s"`
-	IdleTimeout time.Duration `yaml:"idle_timeout" default:"60s"`
+	Address     string        `yaml:"address" env:"HTTP_ADDRESS"`
+	Timeout     time.Duration `yaml:"timeout"`
+	IdleTimeout time.Duration `yaml:"idle_timeout"`
 }
 
-// MustLoad loads config to a new Config instance and return it
-func MustLoad() *Config {
+// Load reads the startup configuration and validates required settings.
+func Load() (*Config, error) {
 	if err := godotenv.Load(); err != nil && !os.IsNotExist(err) {
-		slog.Warn("cannot load .env", sl.Err(err))
+		slog.Warn("cannot load .env", slog.Any("error", err))
 	}
-
-	configPath := os.Getenv("CONFIG_PATH")
-
-	if configPath == "" {
-		slog.Error("missed CONFIG_PATH environment variable")
-		os.Exit(1)
-	}
-
-	var err error
-	if _, err = os.Stat(configPath); os.IsNotExist(err) { //nolint:gosec // CONFIG_PATH is supplied by the process operator.
-		slog.Error("config file does not exist", slog.String("path", configPath))
-		os.Exit(1)
-	}
-
-	var config Config
-
-	if err = cleanenv.ReadConfig(configPath, &config); err != nil {
-		slog.Error("cannot read config", sl.Err(err))
-		os.Exit(1)
-	}
-
-	if err = validate.Struct(&config); err != nil {
-		slog.Error("missing config fields", sl.Err(err))
-		os.Exit(1)
-	}
-
-	config.DatabaseURL = os.Getenv("DATABASE_URL")
-	return &config
+	return load(os.Getenv("CONFIG_PATH"))
 }
 
-func Empty() *Config {
-	return &Config{}
+func load(path string) (*Config, error) {
+	if path == "" {
+		return nil, errors.New("CONFIG_PATH is required")
+	}
+
+	cfg := Config{Server: Server{
+		Timeout:     4 * time.Second,
+		IdleTimeout: 60 * time.Second,
+	}}
+	if err := cleanenv.ReadConfig(path, &cfg); err != nil {
+		return nil, fmt.Errorf("read config %q: %w", path, err)
+	}
+
+	switch cfg.Env {
+	case EnvLocal, EnvDevelopment, EnvProduction:
+	case "":
+		return nil, errors.New("ENV is required")
+	default:
+		return nil, fmt.Errorf("unsupported ENV %q (expected local, dev, or prod)", cfg.Env)
+	}
+
+	switch {
+	case strings.TrimSpace(cfg.Server.Address) == "":
+		return nil, errors.New("HTTP_ADDRESS is required")
+	case strings.TrimSpace(cfg.DatabaseURL) == "":
+		return nil, errors.New("DATABASE_URL is required")
+	case cfg.Server.Timeout <= 0:
+		return nil, errors.New("http.timeout must be positive")
+	case cfg.Server.IdleTimeout <= 0:
+		return nil, errors.New("http.idle_timeout must be positive")
+	}
+
+	return &cfg, nil
 }
