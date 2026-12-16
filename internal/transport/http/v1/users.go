@@ -5,7 +5,6 @@ import (
 	"grow-together/internal/db"
 	"grow-together/pkg/apierror"
 	"grow-together/pkg/apiresponse"
-	"grow-together/pkg/validate"
 	"net/http"
 	"strings"
 
@@ -19,19 +18,16 @@ type userInput struct {
 }
 
 func bindUser(c echo.Context) (userInput, error) {
-	var input userInput
-	if err := validate.Bind(c, &input); err != nil {
-		if errors.Is(err, echo.ErrStatusRequestEntityTooLarge) {
-			return input, err
-		}
-		return input, apierror.New(http.StatusBadRequest, apierror.CodeInvalidRequest, "invalid request body", "Send a JSON object with username and display_name")
+	var input *userInput
+	if err := bindJSON(c, &input); err != nil {
+		return userInput{}, err
 	}
 	input.Username = strings.TrimSpace(input.Username)
 	input.DisplayName = strings.TrimSpace(input.DisplayName)
 	if input.Username == "" || input.DisplayName == "" {
-		return input, apierror.New(http.StatusBadRequest, apierror.CodeInvalidRequest, "username and display_name are required", "")
+		return userInput{}, apierror.New(http.StatusBadRequest, apierror.CodeInvalidRequest, "username and display_name are required", "")
 	}
-	return input, nil
+	return *input, nil
 }
 
 func userID(c echo.Context) (uuid.UUID, error) {
