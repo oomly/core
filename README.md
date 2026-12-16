@@ -37,6 +37,8 @@ Version 1 routes are under `/api/v1`. Prometheus metrics are available at `/metr
 
 ## User API
 
+See [the OpenAPI specification](api/openapi.yaml) for schemas and error responses.
+
 | Method | Path | Success |
 | --- | --- | --- |
 | POST | `/api/v1/users` | `201 Created` |

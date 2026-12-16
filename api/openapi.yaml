@@ -1,0 +1,411 @@
+openapi: 3.1.0
+info:
+  title: Oomly API
+  version: 1.0.0
+  description: Manage user profiles and check service health.
+servers:
+  - url: http://127.0.0.1:8080
+    description: Local development
+tags:
+  - name: Users
+  - name: Echo
+  - name: Operations
+security: []
+paths:
+  /api/v1/users:
+    post:
+      operationId: createUser
+      summary: Create a user
+      tags: [Users]
+      parameters:
+        - $ref: '#/components/parameters/RequestID'
+      requestBody:
+        $ref: '#/components/requestBodies/UserInput'
+      responses:
+        '201':
+          description: The created user.
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/RequestID'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserResource'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          $ref: '#/components/responses/UsernameTaken'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+  /api/v1/users/{id}:
+    parameters:
+      - $ref: '#/components/parameters/UserID'
+      - $ref: '#/components/parameters/RequestID'
+    get:
+      operationId: getUser
+      summary: Get a user by ID
+      tags: [Users]
+      responses:
+        '200':
+          $ref: '#/components/responses/User'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/UserNotFound'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+    put:
+      operationId: updateUser
+      summary: Update both profile names
+      tags: [Users]
+      requestBody:
+        $ref: '#/components/requestBodies/UserInput'
+      responses:
+        '200':
+          $ref: '#/components/responses/User'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/UserNotFound'
+        '409':
+          $ref: '#/components/responses/UsernameTaken'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+    delete:
+      operationId: deleteUser
+      summary: Delete a user
+      tags: [Users]
+      responses:
+        '204':
+          description: User deleted.
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/RequestID'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/UserNotFound'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+  /api/v1/echo:
+    post:
+      operationId: echoJSON
+      summary: Echo a JSON object
+      tags: [Echo]
+      parameters:
+        - $ref: '#/components/parameters/RequestID'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+            example:
+              message: Hello
+      responses:
+        '200':
+          description: The input object wrapped as a resource.
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/RequestID'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EchoResource'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+  /liveness:
+    get:
+      operationId: getLiveness
+      summary: Check service liveness
+      tags: [Operations]
+      parameters:
+        - $ref: '#/components/parameters/RequestID'
+      responses:
+        '200':
+          $ref: '#/components/responses/Healthy'
+  /readiness:
+    get:
+      operationId: getReadiness
+      summary: Check PostgreSQL connectivity
+      tags: [Operations]
+      parameters:
+        - $ref: '#/components/parameters/RequestID'
+      responses:
+        '200':
+          $ref: '#/components/responses/Healthy'
+        '503':
+          description: PostgreSQL is unavailable.
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/RequestID'
+          content:
+            text/plain:
+              schema:
+                type: string
+                const: database unavailable
+  /metrics:
+    get:
+      operationId: getMetrics
+      summary: Scrape Prometheus metrics
+      tags: [Operations]
+      parameters:
+        - $ref: '#/components/parameters/RequestID'
+      responses:
+        '200':
+          description: Metrics in the negotiated Prometheus exposition format.
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/RequestID'
+          content:
+            text/plain:
+              schema:
+                type: string
+            application/vnd.google.protobuf:
+              schema:
+                type: string
+                format: binary
+        '500':
+          description: The metrics handler could not collect or encode metrics.
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/RequestID'
+          content:
+            text/plain:
+              schema:
+                type: string
+
+components:
+  parameters:
+    UserID:
+      name: id
+      in: path
+      required: true
+      description: UUID of the user.
+      schema:
+        type: string
+        format: uuid
+    RequestID:
+      name: X-Request-ID
+      in: header
+      description: Optional correlation ID. The server generates one if omitted or empty.
+      schema:
+        type: string
+  headers:
+    RequestID:
+      description: Correlation ID supplied by the caller or generated by the server.
+      schema:
+        type: string
+  requestBodies:
+    UserInput:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/UserInput'
+          example:
+            username: alice
+            display_name: Alice
+  schemas:
+    UserInput:
+      type: object
+      required: [username, display_name]
+      properties:
+        username:
+          type: string
+          description: Unique username of 1 to 64 characters after trimming surrounding whitespace.
+        display_name:
+          type: string
+          description: Display name of 1 to 100 characters after trimming surrounding whitespace.
+    User:
+      type: object
+      required: [id, username, display_name, created_at, updated_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        username:
+          type: string
+          minLength: 1
+          maxLength: 64
+        display_name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    Resource:
+      type: object
+      required: [kind, request_id, data]
+      properties:
+        kind:
+          type: string
+          const: resource
+        request_id:
+          type: string
+        data: {}
+    UserResource:
+      allOf:
+        - $ref: '#/components/schemas/Resource'
+        - properties:
+            data:
+              $ref: '#/components/schemas/User'
+    EchoResource:
+      allOf:
+        - $ref: '#/components/schemas/Resource'
+        - properties:
+            data:
+              type: object
+              additionalProperties: true
+    ErrorResponse:
+      type: object
+      required: [kind, request_id, error]
+      properties:
+        kind:
+          type: string
+          const: error
+        request_id:
+          type: string
+        error:
+          type: object
+          required: [code, message, hint]
+          properties:
+            code:
+              type: string
+              description: Machine-readable error code.
+            message:
+              type: string
+            hint:
+              type: string
+              description: Suggested next action, or an empty string.
+  responses:
+    User:
+      description: The requested user profile.
+      headers:
+        X-Request-ID:
+          $ref: '#/components/headers/RequestID'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/UserResource'
+    Healthy:
+      description: The check succeeded.
+      headers:
+        X-Request-ID:
+          $ref: '#/components/headers/RequestID'
+      content:
+        text/plain:
+          schema:
+            type: string
+            const: ok
+    BadRequest:
+      description: Invalid JSON body, profile names, or user ID. Error code is `invalid_request`.
+      headers:
+        X-Request-ID:
+          $ref: '#/components/headers/RequestID'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    UserNotFound:
+      description: The user does not exist. Error code is `not_found`.
+      headers:
+        X-Request-ID:
+          $ref: '#/components/headers/RequestID'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    UsernameTaken:
+      description: Another user has this username. Error code is `conflict`.
+      headers:
+        X-Request-ID:
+          $ref: '#/components/headers/RequestID'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    PayloadTooLarge:
+      description: The request body exceeds 4,000,000 bytes. Error code is `payload_too_large`.
+      headers:
+        X-Request-ID:
+          $ref: '#/components/headers/RequestID'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    UnsupportedMediaType:
+      description: The request body requires `application/json`. Error code is `unsupported_media_type`.
+      headers:
+        X-Request-ID:
+          $ref: '#/components/headers/RequestID'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    RateLimited:
+      description: The client exceeded the per-IP rate limit. Error code is `rate_limited`.
+      headers:
+        X-Request-ID:
+          $ref: '#/components/headers/RequestID'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    InternalError:
+      description: An unexpected server error occurred. Error code is `internal`.
+      headers:
+        X-Request-ID:
+          $ref: '#/components/headers/RequestID'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    ServiceUnavailable:
+      description: The request deadline expired. Error code is `unavailable`.
+      headers:
+        X-Request-ID:
+          $ref: '#/components/headers/RequestID'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
