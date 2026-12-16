@@ -9,6 +9,7 @@ import (
 	"log/slog"
 	"os"
 	"runtime"
+	"slices"
 
 	"github.com/fatih/color"
 )
@@ -20,7 +21,13 @@ type PrettyHandlerOptions struct {
 type PrettyHandler struct {
 	slog.Handler
 	logger *stdlog.Logger
-	attrs  []slog.Attr
+	attrs  []scopedAttrs
+	groups []string
+}
+
+type scopedAttrs struct {
+	depth int
+	attrs []slog.Attr
 }
 
 func (opts PrettyHandlerOptions) NewPrettyHandler(out io.Writer) *PrettyHandler {
@@ -57,24 +64,19 @@ func (h *PrettyHandler) Handle(_ context.Context, r slog.Record) error {
 		}
 	}
 
+	for _, entry := range h.attrs {
+		addAttrs(fields, h.groups[:entry.depth], entry.attrs)
+	}
+	attrs := make([]slog.Attr, 0, r.NumAttrs())
 	r.Attrs(func(a slog.Attr) bool {
-		fields[a.Key] = a.Value.Any()
-
+		attrs = append(attrs, a)
 		return true
 	})
+	addAttrs(fields, h.groups, attrs)
 
-	for _, a := range h.attrs {
-		fields[a.Key] = a.Value.Any()
-	}
-
-	var b []byte
-	var err error
-
-	if len(fields) > 0 {
-		b, err = json.MarshalIndent(fields, "", "  ")
-		if err != nil {
-			return err
-		}
+	b, err := json.MarshalIndent(fields, "", "  ")
+	if err != nil {
+		return err
 	}
 
 	timeStr := r.Time.Format("[15:04:05]")
@@ -91,19 +93,45 @@ func (h *PrettyHandler) Handle(_ context.Context, r slog.Record) error {
 	return nil
 }
 
-func (h *PrettyHandler) WithAttrs(attrs []slog.Attr) slog.Handler {
-	return &PrettyHandler{
-		Handler: h.Handler,
-		logger:  h.logger,
-		attrs:   attrs,
+func addAttrs(fields map[string]any, groups []string, attrs []slog.Attr) {
+	if len(groups) > 0 {
+		group, ok := fields[groups[0]].(map[string]any)
+		if !ok {
+			group = make(map[string]any)
+		}
+		addAttrs(group, groups[1:], attrs)
+		if len(group) > 0 {
+			fields[groups[0]] = group
+		}
+		return
+	}
+	for _, attr := range attrs {
+		value := attr.Value.Resolve()
+		if value.Kind() == slog.KindGroup {
+			if attr.Key == "" {
+				addAttrs(fields, nil, value.Group())
+			} else {
+				addAttrs(fields, []string{attr.Key}, value.Group())
+			}
+		} else if !attr.Equal(slog.Attr{}) {
+			fields[attr.Key] = value.Any()
+		}
 	}
 }
 
+func (h *PrettyHandler) WithAttrs(attrs []slog.Attr) slog.Handler {
+	clone := *h
+	clone.attrs = append(slices.Clone(h.attrs), scopedAttrs{depth: len(h.groups), attrs: slices.Clone(attrs)})
+	return &clone
+}
+
 func (h *PrettyHandler) WithGroup(name string) slog.Handler {
-	return &PrettyHandler{
-		Handler: h.Handler.WithGroup(name),
-		logger:  h.logger,
+	if name == "" {
+		return h
 	}
+	clone := *h
+	clone.groups = append(slices.Clone(h.groups), name)
+	return &clone
 }
 
 func Init() *slog.Logger {
