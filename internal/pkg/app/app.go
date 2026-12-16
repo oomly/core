@@ -3,16 +3,15 @@ package app
 import (
 	"context"
 	"fmt"
+	"grow-together/internal/config"
+	"grow-together/internal/db"
+	"grow-together/internal/version"
+	"grow-together/pkg/log"
 	"log/slog"
 	"os"
 	"os/signal"
 	"syscall"
 	"time"
-
-	"grow-together/internal/config"
-	"grow-together/internal/db"
-	"grow-together/internal/version"
-	"grow-together/pkg/log"
 
 	httpserver "grow-together/internal/transport/http"
 )

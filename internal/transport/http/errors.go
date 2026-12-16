@@ -1,32 +1,34 @@
 package http
 
 import (
-	"log/slog"
-	"net/http"
-
+	"errors"
 	"grow-together/pkg/apierror"
 	"grow-together/pkg/apiresponse"
 	"grow-together/pkg/log/sl"
 	"grow-together/pkg/requestid"
+	"log/slog"
+	"net/http"
 
 	"github.com/labstack/echo/v4"
 )
 
-func HTTPErrorHandler(err error, c echo.Context) {
+func ErrorHandler(err error, c echo.Context) {
 	reqID := requestid.Get(c)
 
-	if he, ok := err.(*echo.HTTPError); ok {
+	var he *echo.HTTPError
+	if errors.As(err, &he) {
 		if he.Code == http.StatusNotFound {
-			_ = apiresponse.Error(c, http.StatusNotFound, apierror.CodeNotFound, "resource not found", "Check the URL and HTTP method")
+			writeError(c, http.StatusNotFound, apierror.CodeNotFound, "resource not found", "Check the URL and HTTP method")
 			return
 		}
 		if he.Code == http.StatusMethodNotAllowed {
-			_ = apiresponse.Error(c, http.StatusMethodNotAllowed, apierror.CodeMethodNotAllowed, "method not allowed", "Check the HTTP method and try again")
+			writeError(c, http.StatusMethodNotAllowed, apierror.CodeMethodNotAllowed, "method not allowed", "Check the HTTP method and try again")
 			return
 		}
 	}
 
-	if ae, ok := err.(*apierror.Error); ok {
+	var ae *apierror.Error
+	if errors.As(err, &ae) {
 		slog.Debug("responded with API error",
 			sl.Err(err),
 			slog.String("request_id", reqID),
@@ -36,7 +38,7 @@ func HTTPErrorHandler(err error, c echo.Context) {
 			slog.String("method", c.Request().Method),
 			slog.String("uri", c.Request().URL.Path),
 		)
-		_ = apiresponse.Error(c, ae.Status, ae.Code, ae.Message, ae.Hint)
+		writeError(c, ae.Status, ae.Code, ae.Message, ae.Hint)
 		return
 	}
 
@@ -47,5 +49,11 @@ func HTTPErrorHandler(err error, c echo.Context) {
 		slog.String("uri", c.Request().URL.Path),
 		slog.String("client_ip", c.RealIP()),
 	)
-	_ = apiresponse.Error(c, http.StatusInternalServerError, apierror.CodeInternal, "internal server error", "Try again later or contact support")
+	writeError(c, http.StatusInternalServerError, apierror.CodeInternal, "internal server error", "Try again later or contact support")
+}
+
+func writeError(c echo.Context, status int, code apierror.Code, message, hint string) {
+	if err := apiresponse.Error(c, status, code, message, hint); err != nil {
+		slog.Error("cannot write error response", sl.Err(err), slog.String("request_id", requestid.Get(c)))
+	}
 }

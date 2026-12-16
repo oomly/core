@@ -2,11 +2,10 @@ package log
 
 import (
 	"fmt"
-	"log/slog"
-	"os"
-
 	"grow-together/internal/config"
 	"grow-together/pkg/log/prettyslog"
+	"log/slog"
+	"os"
 )
 
 func InitDefault(env config.Env) {

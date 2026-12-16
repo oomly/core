@@ -13,16 +13,15 @@ import (
 	"github.com/labstack/echo/v4"
 )
 
-func Bind(c echo.Context, dst interface{}) error {
-	if reflect.TypeOf(dst).Kind() != reflect.Ptr {
-		return errors.New("validate: invalid dstination: expected pointer")
+func Bind(c echo.Context, dst any) error {
+	if reflect.TypeOf(dst).Kind() != reflect.Pointer {
+		return errors.New("validate: invalid destination: expected pointer")
 	}
 
 	// NOTE: Validate used only on parsing JSON data, so it makes sense to set an `application/json` header here.
-	// And sometimes I just don't want to set it manualy in curl
 	c.Request().Header.Set("Content-Type", "application/json")
 	if err := c.Bind(dst); err != nil {
-		return fmt.Errorf("json.Unmarshall: %v", err)
+		return fmt.Errorf("bind JSON: %w", err)
 	}
 
 	if reflect.TypeOf(dst).Elem().Kind() == reflect.Map {
@@ -32,10 +31,10 @@ func Bind(c echo.Context, dst interface{}) error {
 	return Struct(dst)
 }
 
-func Struct(dst interface{}) error {
+func Struct(dst any) error {
 	val := reflect.ValueOf(dst)
 
-	if val.Kind() != reflect.Ptr || val.Elem().Kind() != reflect.Struct {
+	if val.Kind() != reflect.Pointer || val.Elem().Kind() != reflect.Struct {
 		return fmt.Errorf("expected a pointer to a struct")
 	}
 
@@ -75,16 +74,8 @@ func walk(val reflect.Value, prefix string, missing *[]string) error {
 			*missing = append(*missing, path)
 		}
 
-		if field.Kind() == reflect.Struct && fieldType.Type != reflect.TypeOf(time.Time{}) {
-			var nested reflect.Value
-			if field.CanAddr() {
-				nested = field
-			} else {
-				tmp := reflect.New(field.Type()).Elem()
-				tmp.Set(field)
-				nested = tmp
-			}
-			if err := walk(nested, path, missing); err != nil {
+		if field.Kind() == reflect.Struct && fieldType.Type != reflect.TypeFor[time.Time]() {
+			if err := walk(field, path, missing); err != nil {
 				return err
 			}
 		}
@@ -102,7 +93,7 @@ func fieldName(f reflect.StructField) string {
 }
 
 func setDefault(field reflect.Value, def string) error {
-	if field.Type() == reflect.TypeOf(time.Duration(0)) {
+	if field.Type() == reflect.TypeFor[time.Duration]() {
 		d, err := time.ParseDuration(def)
 		if err != nil {
 			return err
@@ -158,7 +149,7 @@ func isEmptyValue(v reflect.Value) bool {
 		return v.Len() == 0
 	case reflect.Map:
 		return v.Len() == 0
-	case reflect.Ptr, reflect.Interface:
+	case reflect.Pointer, reflect.Interface:
 		return v.IsNil()
 	default:
 		return false

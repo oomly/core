@@ -4,16 +4,16 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"log/slog"
-	"net/http"
-
 	"grow-together/internal/config"
 	"grow-together/internal/db"
 	"grow-together/internal/transport/http/middleware"
-	v1 "grow-together/internal/transport/http/v1"
 	"grow-together/pkg/ratelimit"
 	"grow-together/pkg/requestid"
 	"grow-together/pkg/requestlog"
+	"log/slog"
+	"net/http"
+
+	v1 "grow-together/internal/transport/http/v1"
 
 	"github.com/labstack/echo/v4"
 	echomw "github.com/labstack/echo/v4/middleware"
@@ -27,7 +27,7 @@ type Server struct {
 func NewServer(c *config.Config, database *db.DB) *Server {
 	e := echo.New()
 
-	e.HTTPErrorHandler = HTTPErrorHandler
+	e.HTTPErrorHandler = ErrorHandler
 
 	e.Use(middleware.Recover)
 	e.Use(requestid.New)

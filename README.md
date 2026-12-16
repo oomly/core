@@ -53,11 +53,12 @@ Run `make generate` after changing a file in `migrations/` or `internal/db/queri
 ## Checks and build
 
 ```sh
-make test
+make ok
 go vet ./...
-make build
 ```
 
-`make build` embeds the Git commit and branch in the binary for startup logs.
+`make ok` runs the build, linter, and tests in that order. `make build` embeds
+the Git commit and branch in the binary for startup logs.
 
-`make lint` runs `golangci-lint` if it is installed.
+`make lint` checks for bugs, unchecked errors, and Go formatting issues using the
+version of golangci-lint pinned in the Makefile.

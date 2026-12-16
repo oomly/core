@@ -97,7 +97,7 @@ func TestBind(t *testing.T) {
 		c := e.NewContext(req, rec)
 
 		var result TestStruct
-		_ = Bind(c, &result)
+		assert.NoError(t, Bind(c, &result))
 
 		assert.Equal(t, "application/json", c.Request().Header.Get("Content-Type"))
 	})
@@ -216,7 +216,8 @@ func TestStruct(t *testing.T) {
 			Name: "John",
 			Address: Address{
 				Street: "123 Main St",
-				City:   ""},
+				City:   "",
+			},
 		}
 
 		err := Struct(data)
@@ -353,7 +354,8 @@ func TestStruct(t *testing.T) {
 
 		data := &TestStruct{
 			Name:     "John",
-			Optional: ""}
+			Optional: "",
+		}
 
 		err := Struct(data)
 		assert.NoError(t, err)

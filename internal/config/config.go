@@ -1,12 +1,11 @@
 package config
 
 import (
+	"grow-together/pkg/log/sl"
+	"grow-together/pkg/validate"
 	"log/slog"
 	"os"
 	"time"
-
-	"grow-together/pkg/log/sl"
-	"grow-together/pkg/validate"
 
 	"github.com/ilyakaznacheev/cleanenv"
 	"github.com/joho/godotenv"
@@ -34,7 +33,9 @@ type Server struct {
 
 // MustLoad loads config to a new Config instance and return it
 func MustLoad() *Config {
-	_ = godotenv.Load()
+	if err := godotenv.Load(); err != nil && !os.IsNotExist(err) {
+		slog.Warn("cannot load .env", sl.Err(err))
+	}
 
 	configPath := os.Getenv("CONFIG_PATH")
 
@@ -44,7 +45,7 @@ func MustLoad() *Config {
 	}
 
 	var err error
-	if _, err = os.Stat(configPath); os.IsNotExist(err) {
+	if _, err = os.Stat(configPath); os.IsNotExist(err) { //nolint:gosec // CONFIG_PATH is supplied by the process operator.
 		slog.Error("config file does not exist", slog.String("path", configPath))
 		os.Exit(1)
 	}

@@ -5,7 +5,7 @@
 - The API entry point is in `cmd/api`. Configuration lives in `internal/config`, HTTP transport in `internal/transport/http`, and version 1 routes in `internal/transport/http/v1`. Reuse shared components from `pkg/`.
 - Keep handwritten database access in `internal/db` and sqlc output in `internal/db/internal`. Keep migrations in `migrations/`. Run `make generate` after changing migrations or queries.
 - Handle errors explicitly and add context where it helps diagnose failures.
-- Format changed Go files with `gofmt`. Run `go test ./...` and `go vet ./...` before finishing changes.
+- Format changed Go files with `gofmt`. After making changes, run `make ok` to build, lint, and test the implementation. Also run `go vet ./...` before finishing.
 
 ## Git commits
 

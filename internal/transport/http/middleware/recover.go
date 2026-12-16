@@ -2,11 +2,10 @@ package middleware
 
 import (
 	"fmt"
+	"grow-together/pkg/requestid"
 	"log/slog"
 	"net/http"
 	"runtime"
-
-	"grow-together/pkg/requestid"
 
 	"github.com/labstack/echo/v4"
 )
@@ -24,10 +23,12 @@ func Recover(next echo.HandlerFunc) echo.HandlerFunc {
 					slog.String("stack", string(buf[:n])),
 				)
 
-				_ = c.JSON(http.StatusInternalServerError, map[string]string{
+				if err := c.JSON(http.StatusInternalServerError, map[string]string{
 					"message":    "internal server error",
 					"request_id": requestid.Get(c),
-				})
+				}); err != nil {
+					slog.Error("cannot write panic response", slog.Any("error", err), slog.String("request_id", requestid.Get(c)))
+				}
 			}
 		}()
 

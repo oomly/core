@@ -1,9 +1,8 @@
 package ratelimit
 
 import (
-	"net/http"
-
 	"grow-together/pkg/apierror"
+	"net/http"
 
 	"github.com/labstack/echo/v4"
 )

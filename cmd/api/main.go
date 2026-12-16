@@ -1,12 +1,11 @@
 package main
 
 import (
-	"log/slog"
-	"os"
-
 	"grow-together/internal/config"
 	"grow-together/internal/pkg/app"
 	"grow-together/pkg/log/sl"
+	"log/slog"
+	"os"
 )
 
 func main() {

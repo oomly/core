@@ -1,6 +1,7 @@
 package http_test
 
 import (
+	"grow-together/internal/config"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -8,13 +9,12 @@ import (
 	"testing"
 	"time"
 
-	"grow-together/internal/config"
 	apphttp "grow-together/internal/transport/http"
 
 	"github.com/stretchr/testify/assert"
 )
 
-func request(method, path string, body io.Reader) *http.Response {
+func request(method, path string, body io.Reader) *httptest.ResponseRecorder {
 	cfg := &config.Config{
 		Env: config.EnvLocal,
 		Server: config.Server{
@@ -30,49 +30,43 @@ func request(method, path string, body io.Reader) *http.Response {
 	}
 	recorder := httptest.NewRecorder()
 	srv.Handler().ServeHTTP(recorder, req)
-	return recorder.Result()
+	return recorder
 }
 
 func TestLiveness(t *testing.T) {
 	resp := request(http.MethodGet, "/liveness", nil)
-	defer resp.Body.Close()
 
-	assert.Equal(t, http.StatusOK, resp.StatusCode)
+	assert.Equal(t, http.StatusOK, resp.Code)
 }
 
 func TestReadiness(t *testing.T) {
 	resp := request(http.MethodGet, "/readiness", nil)
-	defer resp.Body.Close()
 
-	assert.Equal(t, http.StatusOK, resp.StatusCode)
+	assert.Equal(t, http.StatusOK, resp.Code)
 }
 
 func TestEchoHandler(t *testing.T) {
 	body := `{"message":"hello"}`
 	resp := request(http.MethodPost, "/api/v1/echo", strings.NewReader(body))
-	defer resp.Body.Close()
 
-	assert.Equal(t, http.StatusOK, resp.StatusCode)
-	assert.Contains(t, resp.Header.Get("Content-Type"), "application/json")
+	assert.Equal(t, http.StatusOK, resp.Code)
+	assert.Contains(t, resp.Header().Get("Content-Type"), "application/json")
 }
 
 func TestEchoHandler_InvalidBody(t *testing.T) {
 	resp := request(http.MethodPost, "/api/v1/echo", strings.NewReader("not json"))
-	defer resp.Body.Close()
 
-	assert.Equal(t, http.StatusBadRequest, resp.StatusCode)
+	assert.Equal(t, http.StatusBadRequest, resp.Code)
 }
 
 func TestNotFound(t *testing.T) {
 	resp := request(http.MethodGet, "/nonexistent", nil)
-	defer resp.Body.Close()
 
-	assert.Equal(t, http.StatusNotFound, resp.StatusCode)
+	assert.Equal(t, http.StatusNotFound, resp.Code)
 }
 
 func TestRequestID(t *testing.T) {
 	resp := request(http.MethodGet, "/liveness", nil)
-	defer resp.Body.Close()
 
-	assert.NotEmpty(t, resp.Header.Get("X-Request-ID"))
+	assert.NotEmpty(t, resp.Header().Get("X-Request-ID"))
 }

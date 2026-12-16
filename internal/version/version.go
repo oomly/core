@@ -9,5 +9,7 @@ var (
 	Branch string
 )
 
-var CommitAttr = slog.Attr{Key: "commit", Value: slog.StringValue(Commit)}
-var BranchAttr = slog.Attr{Key: "branch", Value: slog.StringValue(Branch)}
+var (
+	CommitAttr = slog.Attr{Key: "commit", Value: slog.StringValue(Commit)}
+	BranchAttr = slog.Attr{Key: "branch", Value: slog.StringValue(Branch)}
+)
