@@ -7,7 +7,6 @@ import (
 	"grow-together/internal/config"
 	"grow-together/internal/db"
 	"grow-together/internal/transport/http/middleware"
-	"grow-together/pkg/ratelimit"
 	"grow-together/pkg/requestid"
 	"grow-together/pkg/requestlog"
 	"log/slog"
@@ -28,11 +27,12 @@ func NewServer(c *config.Config, database *db.DB) *Server {
 	e := echo.New()
 
 	e.HTTPErrorHandler = ErrorHandler
+	e.IPExtractor = echo.ExtractIPDirect()
 
 	e.Use(middleware.Recover)
 	e.Use(requestid.New)
 	e.Use(middleware.BodyLimit("4M"))
-	e.Use(ratelimit.TokenBucket(10, 20))
+	e.Use(middleware.RateLimit())
 	e.Use(middleware.Timeout(c.Server.Timeout))
 	e.Use(middleware.Metrics)
 	e.Use(requestlog.Completed)
