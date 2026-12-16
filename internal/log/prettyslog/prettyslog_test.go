@@ -1,8 +1,9 @@
-package prettyslog
+package prettyslog_test
 
 import (
 	"bytes"
 	"log/slog"
+	"oomly/internal/log/prettyslog"
 	"strings"
 	"testing"
 
@@ -16,7 +17,7 @@ func TestChainedAttributesAndGroups(t *testing.T) {
 	t.Cleanup(func() { color.NoColor = previous })
 
 	var output bytes.Buffer
-	handler := (PrettyHandlerOptions{}).NewPrettyHandler(&output)
+	handler := (prettyslog.PrettyHandlerOptions{}).NewPrettyHandler(&output)
 	base := slog.New(handler).With("env", "local")
 	server := base.With("component", "http").WithGroup("request").With("id", "abc")
 	server.WithGroup("response").Info("completed", "status", 200)

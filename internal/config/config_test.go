@@ -1,6 +1,7 @@
-package config
+package config_test
 
 import (
+	"oomly/internal/config"
 	"os"
 	"path/filepath"
 	"testing"
@@ -10,6 +11,9 @@ import (
 )
 
 func TestLoad(t *testing.T) {
+	dir := t.TempDir()
+	t.Chdir(dir)
+
 	for _, tc := range []struct {
 		name, yaml, env, address, databaseURL, wantError string
 	}{
@@ -18,26 +22,27 @@ func TestLoad(t *testing.T) {
 		{name: "unsupported environment", env: "staging", wantError: `unsupported ENV "staging"`},
 		{name: "missing address", env: "prod", wantError: "HTTP_ADDRESS is required"},
 		{name: "missing database URL", env: "prod", address: ":8080", wantError: "DATABASE_URL is required"},
-		{name: "invalid timeout", env: "prod", address: ":8080", databaseURL: "postgres://localhost/oomly", yaml: "http:\n  timeout: -1s\n", wantError: "http.timeout must be positive"},
+		{name: "invalid timeout", yaml: "http:\n  timeout: -1s\n", env: "prod", address: ":8080", databaseURL: "postgres://localhost/oomly", wantError: "http.timeout must be positive"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			t.Setenv("ENV", tc.env)
-			t.Setenv("HTTP_ADDRESS", tc.address)
-			t.Setenv("DATABASE_URL", tc.databaseURL)
-			path := filepath.Join(t.TempDir(), "config.yaml")
+			path := filepath.Join(dir, "config.yaml")
 			yaml := tc.yaml
 			if yaml == "" {
 				yaml = "{}"
 			}
 			require.NoError(t, os.WriteFile(path, []byte(yaml), 0o600))
+			t.Setenv("CONFIG_PATH", path)
+			t.Setenv("ENV", tc.env)
+			t.Setenv("HTTP_ADDRESS", tc.address)
+			t.Setenv("DATABASE_URL", tc.databaseURL)
 
-			cfg, err := load(path)
+			cfg, err := config.Load()
 			if tc.wantError != "" {
 				require.ErrorContains(t, err, tc.wantError)
 				return
 			}
 			require.NoError(t, err)
-			require.Equal(t, EnvDevelopment, cfg.Env)
+			require.Equal(t, config.EnvDevelopment, cfg.Env)
 			require.Equal(t, ":9000", cfg.Server.Address)
 			require.Equal(t, tc.databaseURL, cfg.DatabaseURL)
 			require.Equal(t, 4*time.Second, cfg.Server.Timeout)
@@ -47,9 +52,13 @@ func TestLoad(t *testing.T) {
 }
 
 func TestLoadMissingConfig(t *testing.T) {
-	_, err := load("")
+	dir := t.TempDir()
+	t.Chdir(dir)
+	t.Setenv("CONFIG_PATH", "")
+	_, err := config.Load()
 	require.ErrorContains(t, err, "CONFIG_PATH is required")
 
-	_, err = load(filepath.Join(t.TempDir(), "missing.yaml"))
+	t.Setenv("CONFIG_PATH", filepath.Join(dir, "missing.yaml"))
+	_, err = config.Load()
 	require.ErrorIs(t, err, os.ErrNotExist)
 }

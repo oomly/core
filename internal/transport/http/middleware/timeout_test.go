@@ -1,9 +1,10 @@
-package middleware
+package middleware_test
 
 import (
 	"context"
 	"net/http"
 	"net/http/httptest"
+	"oomly/internal/transport/http/middleware"
 	"testing"
 	"time"
 
@@ -16,7 +17,7 @@ func TestTimeoutAppliesAndCancelsDeadline(t *testing.T) {
 	c := e.NewContext(httptest.NewRequest(http.MethodGet, "/", nil), httptest.NewRecorder())
 	start := time.Now()
 	var handlerContext context.Context
-	err := Timeout(time.Second)(func(c echo.Context) error {
+	err := middleware.Timeout(time.Second)(func(c echo.Context) error {
 		handlerContext = c.Request().Context()
 		deadline, ok := handlerContext.Deadline()
 		require.True(t, ok)
@@ -37,7 +38,7 @@ func TestTimeoutHandlesExpiredRequests(t *testing.T) {
 		rec := httptest.NewRecorder()
 		req := httptest.NewRequestWithContext(parent, http.MethodGet, "/", nil)
 		c := e.NewContext(req, rec)
-		err := Timeout(time.Second)(func(c echo.Context) error {
+		err := middleware.Timeout(time.Second)(func(c echo.Context) error {
 			require.ErrorIs(t, c.Request().Context().Err(), context.DeadlineExceeded)
 			if committed {
 				return c.String(http.StatusAccepted, "already written")

@@ -4,13 +4,12 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
+	"net/http"
 	"oomly/internal/config"
 	"oomly/internal/db"
 	"oomly/internal/transport/http/middleware"
 	"oomly/pkg/requestid"
-	"oomly/pkg/requestlog"
-	"log/slog"
-	"net/http"
 
 	v1 "oomly/internal/transport/http/v1"
 
@@ -31,7 +30,7 @@ func NewServer(c *config.Config, database *db.DB) *Server {
 
 	e.Use(requestid.New)
 	e.Use(middleware.Metrics)
-	e.Use(requestlog.Completed)
+	e.Use(middleware.LogCompleted)
 	e.Use(respondToErrors)
 	e.Use(middleware.Recover)
 	if c.Env == config.EnvLocal || c.Env == config.EnvDevelopment {

@@ -2,9 +2,9 @@ package log
 
 import (
 	"fmt"
-	"oomly/internal/config"
-	"oomly/pkg/log/prettyslog"
 	"log/slog"
+	"oomly/internal/config"
+	"oomly/internal/log/prettyslog"
 	"os"
 )
 

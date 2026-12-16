@@ -1,8 +1,9 @@
-package requestid
+package requestid_test
 
 import (
 	"net/http"
 	"net/http/httptest"
+	"oomly/pkg/requestid"
 	"testing"
 
 	"github.com/google/uuid"
@@ -19,9 +20,9 @@ func TestNew(t *testing.T) {
 		c := e.NewContext(req, rec)
 
 		called := false
-		handler := New(func(c echo.Context) error {
+		handler := requestid.New(func(c echo.Context) error {
 			called = true
-			rid := c.Request().Header.Get(headerRequestID)
+			rid := c.Request().Header.Get(echo.HeaderXRequestID)
 			assert.NotEmpty(t, rid)
 			_, err := uuid.Parse(rid)
 			assert.NoError(t, err)
@@ -37,11 +38,11 @@ func TestNew(t *testing.T) {
 		existingID := "existing-request-id"
 		req := httptest.NewRequest(http.MethodGet, "/", nil)
 		rec := httptest.NewRecorder()
-		rec.Header().Set(headerRequestID, existingID)
+		rec.Header().Set(echo.HeaderXRequestID, existingID)
 		c := e.NewContext(req, rec)
 
 		called := false
-		handler := New(func(c echo.Context) error {
+		handler := requestid.New(func(c echo.Context) error {
 			called = true
 			return nil
 		})
@@ -57,7 +58,7 @@ func TestNew(t *testing.T) {
 		c := e.NewContext(req, rec)
 
 		nextCalled := false
-		handler := New(func(c echo.Context) error {
+		handler := requestid.New(func(c echo.Context) error {
 			nextCalled = true
 			return nil
 		})
@@ -73,7 +74,7 @@ func TestNew(t *testing.T) {
 		c := e.NewContext(req, rec)
 
 		expectedErr := echo.NewHTTPError(http.StatusInternalServerError, "test error")
-		handler := New(func(c echo.Context) error {
+		handler := requestid.New(func(c echo.Context) error {
 			return expectedErr
 		})
 
@@ -88,11 +89,11 @@ func TestGet(t *testing.T) {
 	t.Run("returns request ID from header", func(t *testing.T) {
 		expectedID := "test-request-id-123"
 		req := httptest.NewRequest(http.MethodGet, "/", nil)
-		req.Header.Set(headerRequestID, expectedID)
+		req.Header.Set(echo.HeaderXRequestID, expectedID)
 		rec := httptest.NewRecorder()
 		c := e.NewContext(req, rec)
 
-		rid := Get(c)
+		rid := requestid.Get(c)
 		assert.Equal(t, expectedID, rid)
 	})
 
@@ -101,7 +102,7 @@ func TestGet(t *testing.T) {
 		rec := httptest.NewRecorder()
 		c := e.NewContext(req, rec)
 
-		rid := Get(c)
+		rid := requestid.Get(c)
 		assert.Equal(t, "", rid)
 	})
 
@@ -111,8 +112,8 @@ func TestGet(t *testing.T) {
 		c := e.NewContext(req, rec)
 
 		var capturedID string
-		handler := New(func(c echo.Context) error {
-			capturedID = Get(c)
+		handler := requestid.New(func(c echo.Context) error {
+			capturedID = requestid.Get(c)
 			return nil
 		})
 

@@ -1,15 +1,16 @@
-package requestlog
+package middleware
 
 import (
 	"fmt"
-	"oomly/pkg/requestid"
 	"log/slog"
+	"net/http"
+	"oomly/pkg/requestid"
 	"time"
 
 	"github.com/labstack/echo/v4"
 )
 
-func Completed(next echo.HandlerFunc) echo.HandlerFunc {
+func LogCompleted(next echo.HandlerFunc) echo.HandlerFunc {
 	return func(c echo.Context) error {
 		if c.Request().Method == "OPTIONS" {
 			return next(c)
@@ -20,7 +21,7 @@ func Completed(next echo.HandlerFunc) echo.HandlerFunc {
 
 		status := c.Response().Status
 
-		if (c.Path() == "/liveness" || c.Path() == "/readiness" || c.Path() == "/metrics") && status == 200 {
+		if isOperationalRequest(c) && status == http.StatusOK {
 			return err
 		}
 

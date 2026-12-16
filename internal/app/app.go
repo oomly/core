@@ -3,11 +3,11 @@ package app
 import (
 	"context"
 	"fmt"
+	"log/slog"
 	"oomly/internal/config"
 	"oomly/internal/db"
+	"oomly/internal/log"
 	"oomly/internal/version"
-	"oomly/pkg/log"
-	"log/slog"
 	"os"
 	"os/signal"
 	"syscall"

@@ -1,10 +1,10 @@
 package main
 
 import (
-	"oomly/internal/config"
-	"oomly/internal/pkg/app"
-	"oomly/pkg/log/sl"
 	"log/slog"
+	"oomly/internal/app"
+	"oomly/internal/config"
+	"oomly/pkg/log/sl"
 	"os"
 )
 

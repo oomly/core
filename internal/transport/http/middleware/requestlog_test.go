@@ -1,22 +1,23 @@
-package requestlog
+package middleware_test
 
 import (
 	"errors"
-	"oomly/pkg/apierror"
 	"net/http"
 	"net/http/httptest"
+	"oomly/internal/transport/http/middleware"
+	"oomly/pkg/apierror"
 	"testing"
 
 	"github.com/labstack/echo/v4"
 	"github.com/stretchr/testify/assert"
 )
 
-func TestCompleted(t *testing.T) {
+func TestLogCompleted(t *testing.T) {
 	e := echo.New()
 
 	t.Run("calls next handler and logs request", func(t *testing.T) {
 		nextCalled := false
-		middleware := Completed(func(c echo.Context) error {
+		middleware := middleware.LogCompleted(func(c echo.Context) error {
 			nextCalled = true
 			return c.String(http.StatusOK, "success")
 		})
@@ -34,7 +35,7 @@ func TestCompleted(t *testing.T) {
 
 	t.Run("skips OPTIONS requests", func(t *testing.T) {
 		nextCalled := false
-		middleware := Completed(func(c echo.Context) error {
+		middleware := middleware.LogCompleted(func(c echo.Context) error {
 			nextCalled = true
 			return c.NoContent(http.StatusNoContent)
 		})
@@ -49,28 +50,28 @@ func TestCompleted(t *testing.T) {
 	})
 
 	t.Run("skips logging for healthcheck endpoint with 200 status", func(t *testing.T) {
-		middleware := Completed(func(c echo.Context) error {
+		middleware := middleware.LogCompleted(func(c echo.Context) error {
 			return c.String(http.StatusOK, "healthy")
 		})
 
-		req := httptest.NewRequest(http.MethodGet, "/api/healthcheck", nil)
+		req := httptest.NewRequest(http.MethodGet, "/liveness", nil)
 		rec := httptest.NewRecorder()
 		c := e.NewContext(req, rec)
-		c.SetPath("/api/healthcheck")
+		c.SetPath("/liveness")
 
 		err := middleware(c)
 		assert.NoError(t, err)
 	})
 
 	t.Run("logs healthcheck endpoint with non-200 status", func(t *testing.T) {
-		middleware := Completed(func(c echo.Context) error {
+		middleware := middleware.LogCompleted(func(c echo.Context) error {
 			return c.String(http.StatusInternalServerError, "unhealthy")
 		})
 
-		req := httptest.NewRequest(http.MethodGet, "/api/healthcheck", nil)
+		req := httptest.NewRequest(http.MethodGet, "/liveness", nil)
 		rec := httptest.NewRecorder()
 		c := e.NewContext(req, rec)
-		c.SetPath("/api/healthcheck")
+		c.SetPath("/liveness")
 
 		err := middleware(c)
 		assert.NoError(t, err)
@@ -78,7 +79,7 @@ func TestCompleted(t *testing.T) {
 
 	t.Run("propagates error from next handler", func(t *testing.T) {
 		expectedErr := errors.New("test error")
-		middleware := Completed(func(c echo.Context) error {
+		middleware := middleware.LogCompleted(func(c echo.Context) error {
 			return expectedErr
 		})
 
@@ -90,13 +91,13 @@ func TestCompleted(t *testing.T) {
 		assert.Equal(t, expectedErr, err)
 	})
 
-	t.Run("handles APIError and extracts status code", func(t *testing.T) {
+	t.Run("propagates structured errors from the next handler", func(t *testing.T) {
 		apiErr := &apierror.Error{
 			Status:  http.StatusBadRequest,
 			Message: "bad request",
 		}
 
-		middleware := Completed(func(c echo.Context) error {
+		middleware := middleware.LogCompleted(func(c echo.Context) error {
 			return apiErr
 		})
 
@@ -109,10 +110,10 @@ func TestCompleted(t *testing.T) {
 		assert.Equal(t, apiErr, err)
 	})
 
-	t.Run("handles non-APIError and uses status 500", func(t *testing.T) {
+	t.Run("propagates generic errors from the next handler", func(t *testing.T) {
 		genericErr := errors.New("generic error")
 
-		middleware := Completed(func(c echo.Context) error {
+		middleware := middleware.LogCompleted(func(c echo.Context) error {
 			return genericErr
 		})
 
@@ -126,7 +127,7 @@ func TestCompleted(t *testing.T) {
 	})
 
 	t.Run("logs correct request information", func(t *testing.T) {
-		middleware := Completed(func(c echo.Context) error {
+		middleware := middleware.LogCompleted(func(c echo.Context) error {
 			return c.String(http.StatusCreated, "created")
 		})
 
@@ -144,7 +145,7 @@ func TestCompleted(t *testing.T) {
 	})
 
 	t.Run("measures request duration", func(t *testing.T) {
-		middleware := Completed(func(c echo.Context) error {
+		middleware := middleware.LogCompleted(func(c echo.Context) error {
 			return c.String(http.StatusOK, "success")
 		})
 
@@ -167,7 +168,7 @@ func TestCompleted(t *testing.T) {
 		}
 
 		for _, method := range methods {
-			middleware := Completed(func(c echo.Context) error {
+			middleware := middleware.LogCompleted(func(c echo.Context) error {
 				return c.String(http.StatusOK, "success")
 			})
 
@@ -184,7 +185,7 @@ func TestCompleted(t *testing.T) {
 
 	t.Run("retrieves request ID from context", func(t *testing.T) {
 		expectedID := "custom-request-id-456"
-		middleware := Completed(func(c echo.Context) error {
+		middleware := middleware.LogCompleted(func(c echo.Context) error {
 			return c.String(http.StatusOK, "success")
 		})
 
@@ -198,7 +199,7 @@ func TestCompleted(t *testing.T) {
 	})
 
 	t.Run("logs RealIP from context", func(t *testing.T) {
-		middleware := Completed(func(c echo.Context) error {
+		middleware := middleware.LogCompleted(func(c echo.Context) error {
 			return c.String(http.StatusOK, "success")
 		})
 
@@ -213,7 +214,7 @@ func TestCompleted(t *testing.T) {
 	})
 
 	t.Run("handles empty user agent", func(t *testing.T) {
-		middleware := Completed(func(c echo.Context) error {
+		middleware := middleware.LogCompleted(func(c echo.Context) error {
 			return c.String(http.StatusOK, "success")
 		})
 
@@ -228,7 +229,7 @@ func TestCompleted(t *testing.T) {
 
 	t.Run("integration: full request lifecycle", func(t *testing.T) {
 		handlerCalled := false
-		middleware := Completed(func(c echo.Context) error {
+		middleware := middleware.LogCompleted(func(c echo.Context) error {
 			handlerCalled = true
 			return c.JSON(http.StatusOK, map[string]string{
 				"message": "success",

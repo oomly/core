@@ -63,10 +63,19 @@ the Git commit and branch in the binary for startup logs.
 `make lint` checks for bugs, unchecked errors, and Go formatting issues using the
 version of golangci-lint pinned in the Makefile.
 
-To include PostgreSQL integration tests, set `TEST_DATABASE_URL` to a
-PostgreSQL connection URL whose role can create schemas in the database. Tests
-apply the repository's migrations in isolated schemas and drop them when done.
+Unit tests live alongside their packages. Run them with `make test`.
 
-```sh
-TEST_DATABASE_URL='postgres://postgres:postgres@127.0.0.1:5432/oomly_test?sslmode=disable' go test -race -cover ./...
-```
+## GitLab CI
+
+Pushes to `master`, merge requests, and Git tag pushes run unit tests with the
+race detector, lint, build the Go binary, and check that `make generate`
+leaves no diff.
+
+After the checks pass, `build-image` runs automatically for `master` and Git
+tags. For merge requests, run it manually. Every build publishes the image
+under the full commit SHA. A tag pipeline also publishes the same image under
+the Git tag name, such as `v1.2.3`. Use a Git tag that is valid as a container
+image tag.
+
+Enable the project's GitLab Container Registry and use a runner that can run
+rootless BuildKit. GitLab supplies the registry credentials to the job.

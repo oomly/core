@@ -1,0 +1,4 @@
+merge_request:
+  method: fast-forward
+  auto_rebase: always
+  squash: encourage
