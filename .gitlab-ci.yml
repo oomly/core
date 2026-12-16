@@ -14,7 +14,7 @@ default:
 test:
   stage: checks
   script:
-    - go test -race -cover ./...
+    - make test GO_TEST_FLAGS="-race -cover"
 
 lint:
   stage: checks

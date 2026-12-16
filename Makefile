@@ -1,4 +1,4 @@
-.PHONY: build run test lint ok clean generate
+.PHONY: build run test lint ok clean generate generate-mocks
 
 SQLC ?= go run github.com/sqlc-dev/sqlc/cmd/sqlc@v1.29.0
 GOLANGCI_LINT ?= go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.12.2
@@ -12,10 +12,10 @@ build:
 run:
 	go run -ldflags "$(VERSION_FLAGS)" ./cmd/api
 
-test:
-	go test ./...
+test: generate-mocks
+	go test $(GO_TEST_FLAGS) ./...
 
-lint:
+lint: generate-mocks
 	$(GOLANGCI_LINT) run ./...
 
 ok:
@@ -23,8 +23,11 @@ ok:
 	$(MAKE) lint
 	$(MAKE) test
 
-generate:
+generate: generate-mocks
 	$(SQLC) generate
+
+generate-mocks:
+	go generate -run mockgen ./...
 
 clean:
 	rm -rf .build/

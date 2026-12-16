@@ -7,8 +7,8 @@ import (
 	"log/slog"
 	"net/http"
 	"oomly/internal/config"
-	"oomly/internal/db"
 	"oomly/internal/transport/http/middleware"
+	"oomly/internal/usecase/users"
 	"oomly/pkg/requestid"
 
 	v1 "oomly/internal/transport/http/v1"
@@ -22,7 +22,7 @@ type Server struct {
 	http *http.Server
 }
 
-func NewServer(c *config.Config, database *db.DB) *Server {
+func NewServer(c *config.Config, userUseCase *users.UseCase, checkReadiness func(context.Context) error) *Server {
 	e := echo.New()
 
 	e.HTTPErrorHandler = ErrorHandler
@@ -43,8 +43,8 @@ func NewServer(c *config.Config, database *db.DB) *Server {
 
 	e.GET("/liveness", liveness)
 	e.GET("/readiness", func(c echo.Context) error {
-		if database != nil {
-			if err := database.Ping(c.Request().Context()); err != nil {
+		if checkReadiness != nil {
+			if err := checkReadiness(c.Request().Context()); err != nil {
 				return c.String(http.StatusServiceUnavailable, "database unavailable")
 			}
 		}
@@ -54,7 +54,7 @@ func NewServer(c *config.Config, database *db.DB) *Server {
 
 	api := e.Group("/api")
 	v1Group := api.Group("/v1")
-	v1Router := v1.NewRouter(database)
+	v1Router := v1.NewRouter(userUseCase)
 	v1Router.Register(v1Group)
 
 	return &Server{

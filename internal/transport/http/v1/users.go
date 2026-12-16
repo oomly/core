@@ -3,11 +3,10 @@ package v1
 import (
 	"errors"
 	"net/http"
-	"oomly/internal/db"
+	"oomly/internal/models"
+	"oomly/internal/usecase/users"
 	"oomly/pkg/apierror"
 	"oomly/pkg/apiresponse"
-	"strings"
-	"unicode/utf8"
 
 	"github.com/google/uuid"
 	"github.com/labstack/echo/v4"
@@ -16,22 +15,6 @@ import (
 type userInput struct {
 	Username    string `json:"username"`
 	DisplayName string `json:"display_name"`
-}
-
-func bindUser(c echo.Context) (userInput, error) {
-	var input *userInput
-	if err := bindJSON(c, &input); err != nil {
-		return userInput{}, err
-	}
-	input.Username = strings.TrimSpace(input.Username)
-	input.DisplayName = strings.TrimSpace(input.DisplayName)
-	if input.Username == "" || input.DisplayName == "" {
-		return userInput{}, apierror.New(http.StatusBadRequest, apierror.CodeInvalidRequest, "username and display_name are required", "")
-	}
-	if utf8.RuneCountInString(input.Username) > 64 || utf8.RuneCountInString(input.DisplayName) > 100 {
-		return userInput{}, apierror.New(http.StatusBadRequest, apierror.CodeInvalidRequest, "username or display_name is too long", "Use up to 64 characters for username and 100 for display_name")
-	}
-	return *input, nil
 }
 
 func userID(c echo.Context) (uuid.UUID, error) {
@@ -43,11 +26,11 @@ func userID(c echo.Context) (uuid.UUID, error) {
 }
 
 func (r *Router) createUser(c echo.Context) error {
-	input, err := bindUser(c)
-	if err != nil {
-		return err
+	var input *userInput
+	if bindErr := bindJSON(c, &input); bindErr != nil {
+		return bindErr
 	}
-	user, err := r.db.CreateUser(c.Request().Context(), input.Username, input.DisplayName)
+	user, err := r.users.Create(c.Request().Context(), input.Username, input.DisplayName)
 	if err != nil {
 		return userAPIError(err)
 	}
@@ -59,7 +42,7 @@ func (r *Router) getUser(c echo.Context) error {
 	if err != nil {
 		return err
 	}
-	user, err := r.db.GetUser(c.Request().Context(), id)
+	user, err := r.users.Get(c.Request().Context(), id)
 	if err != nil {
 		return userAPIError(err)
 	}
@@ -71,11 +54,11 @@ func (r *Router) updateUser(c echo.Context) error {
 	if err != nil {
 		return err
 	}
-	input, err := bindUser(c)
-	if err != nil {
-		return err
+	var input *userInput
+	if bindErr := bindJSON(c, &input); bindErr != nil {
+		return bindErr
 	}
-	user, err := r.db.UpdateUser(c.Request().Context(), id, input.Username, input.DisplayName)
+	user, err := r.users.Update(c.Request().Context(), id, input.Username, input.DisplayName)
 	if err != nil {
 		return userAPIError(err)
 	}
@@ -87,7 +70,7 @@ func (r *Router) deleteUser(c echo.Context) error {
 	if err != nil {
 		return err
 	}
-	if err := r.db.DeleteUser(c.Request().Context(), id); err != nil {
+	if err := r.users.Delete(c.Request().Context(), id); err != nil {
 		return userAPIError(err)
 	}
 	return c.NoContent(http.StatusNoContent)
@@ -95,9 +78,13 @@ func (r *Router) deleteUser(c echo.Context) error {
 
 func userAPIError(err error) error {
 	switch {
-	case errors.Is(err, db.ErrUserNotFound):
+	case errors.Is(err, users.ErrNamesRequired):
+		return apierror.New(http.StatusBadRequest, apierror.CodeInvalidRequest, "username and display_name are required", "")
+	case errors.Is(err, users.ErrNamesTooLong):
+		return apierror.New(http.StatusBadRequest, apierror.CodeInvalidRequest, "username or display_name is too long", "Use up to 64 characters for username and 100 for display_name")
+	case errors.Is(err, models.ErrUserNotFound):
 		return apierror.New(http.StatusNotFound, apierror.CodeNotFound, "user not found", "")
-	case errors.Is(err, db.ErrUsernameTaken):
+	case errors.Is(err, models.ErrUsernameTaken):
 		return apierror.New(http.StatusConflict, apierror.CodeConflict, "username already taken", "Choose another username")
 	default:
 		return err

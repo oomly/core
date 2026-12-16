@@ -1,23 +1,23 @@
 package v1
 
 import (
-	"oomly/internal/db"
+	"oomly/internal/usecase/users"
 
 	"github.com/labstack/echo/v4"
 )
 
 type Router struct {
-	db *db.DB
+	users *users.UseCase
 }
 
-func NewRouter(database *db.DB) *Router {
-	return &Router{db: database}
+func NewRouter(userUseCase *users.UseCase) *Router {
+	return &Router{users: userUseCase}
 }
 
 func (r *Router) Register(group *echo.Group) {
 	group.POST("/echo", echoHandler)
 
-	if r.db != nil {
+	if r.users != nil {
 		group.POST("/users", r.createUser)
 		group.GET("/users/:id", r.getUser)
 		group.PUT("/users/:id", r.updateUser)

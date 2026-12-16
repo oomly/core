@@ -7,6 +7,7 @@ import (
 	"oomly/internal/config"
 	"oomly/internal/db"
 	"oomly/internal/log"
+	"oomly/internal/usecase/users"
 	"oomly/internal/version"
 	"os"
 	"os/signal"
@@ -37,7 +38,8 @@ func (a *App) Run() error {
 	}
 	defer database.Close()
 
-	server := httpserver.NewServer(a.config, database)
+	userUseCase := users.New(database)
+	server := httpserver.NewServer(a.config, userUseCase, database.Ping)
 
 	errch := make(chan error, 1)
 	go func() {

@@ -63,7 +63,10 @@ the Git commit and branch in the binary for startup logs.
 `make lint` checks for bugs, unchecked errors, and Go formatting issues using the
 version of golangci-lint pinned in the Makefile.
 
-Unit tests live alongside their packages. Run them with `make test`.
+Unit tests live alongside their packages. Run them with `make test`. The Makefile
+generates mocks before testing and linting. To generate only the mocks, run
+`make generate-mocks`. Each mockgen directive lives in the package that owns
+the interface and generates files in its ignored `mocks/` directory.
 
 ## GitLab CI
 
