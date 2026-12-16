@@ -23,7 +23,7 @@ type CreateUserParams struct {
 }
 
 func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) (User, error) {
-	row := q.db.QueryRowContext(ctx, createUser, arg.Username, arg.DisplayName)
+	row := q.db.QueryRow(ctx, createUser, arg.Username, arg.DisplayName)
 	var i User
 	err := row.Scan(
 		&i.ID,
@@ -40,11 +40,11 @@ DELETE FROM users WHERE id = $1
 `
 
 func (q *Queries) DeleteUser(ctx context.Context, id uuid.UUID) (int64, error) {
-	result, err := q.db.ExecContext(ctx, deleteUser, id)
+	result, err := q.db.Exec(ctx, deleteUser, id)
 	if err != nil {
 		return 0, err
 	}
-	return result.RowsAffected()
+	return result.RowsAffected(), nil
 }
 
 const getUser = `-- name: GetUser :one
@@ -52,7 +52,7 @@ SELECT id, username, display_name, created_at, updated_at FROM users WHERE id = 
 `
 
 func (q *Queries) GetUser(ctx context.Context, id uuid.UUID) (User, error) {
-	row := q.db.QueryRowContext(ctx, getUser, id)
+	row := q.db.QueryRow(ctx, getUser, id)
 	var i User
 	err := row.Scan(
 		&i.ID,
@@ -78,7 +78,7 @@ type UpdateUserParams struct {
 }
 
 func (q *Queries) UpdateUser(ctx context.Context, arg UpdateUserParams) (User, error) {
-	row := q.db.QueryRowContext(ctx, updateUser, arg.ID, arg.Username, arg.DisplayName)
+	row := q.db.QueryRow(ctx, updateUser, arg.ID, arg.Username, arg.DisplayName)
 	var i User
 	err := row.Scan(
 		&i.ID,
