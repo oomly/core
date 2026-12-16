@@ -1,8 +1,6 @@
 package middleware
 
 import (
-	"errors"
-	"grow-together/pkg/apierror"
 	"strconv"
 	"time"
 
@@ -38,14 +36,6 @@ func Metrics(next echo.HandlerFunc) echo.HandlerFunc {
 		err := next(c)
 
 		status := c.Response().Status
-		if err != nil {
-			var apiErr *apierror.Error
-			if errors.As(err, &apiErr) {
-				status = apiErr.Status
-			} else {
-				status = 500
-			}
-		}
 
 		path := c.Path()
 		method := c.Request().Method

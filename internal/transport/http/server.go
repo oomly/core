@@ -29,13 +29,14 @@ func NewServer(c *config.Config, database *db.DB) *Server {
 	e.HTTPErrorHandler = ErrorHandler
 	e.IPExtractor = echo.ExtractIPDirect()
 
-	e.Use(middleware.Recover)
 	e.Use(requestid.New)
+	e.Use(middleware.Metrics)
+	e.Use(requestlog.Completed)
+	e.Use(respondToErrors)
+	e.Use(middleware.Recover)
 	e.Use(middleware.BodyLimit("4M"))
 	e.Use(middleware.RateLimit())
 	e.Use(middleware.Timeout(c.Server.Timeout))
-	e.Use(middleware.Metrics)
-	e.Use(requestlog.Completed)
 	e.Pre(echomw.RemoveTrailingSlash())
 
 	switch c.Env {

@@ -21,6 +21,9 @@ type userInput struct {
 func bindUser(c echo.Context) (userInput, error) {
 	var input userInput
 	if err := validate.Bind(c, &input); err != nil {
+		if errors.Is(err, echo.ErrStatusRequestEntityTooLarge) {
+			return input, err
+		}
 		return input, apierror.New(http.StatusBadRequest, apierror.CodeInvalidRequest, "invalid request body", "Send a JSON object with username and display_name")
 	}
 	input.Username = strings.TrimSpace(input.Username)

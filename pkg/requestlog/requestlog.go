@@ -1,9 +1,7 @@
 package requestlog
 
 import (
-	"errors"
 	"fmt"
-	"grow-together/pkg/apierror"
 	"grow-together/pkg/requestid"
 	"log/slog"
 	"time"
@@ -21,18 +19,6 @@ func Completed(next echo.HandlerFunc) echo.HandlerFunc {
 		err := next(c)
 
 		status := c.Response().Status
-		if err != nil {
-			var apiErr *apierror.Error
-			var he *echo.HTTPError
-			switch {
-			case errors.As(err, &apiErr):
-				status = apiErr.Status
-			case errors.As(err, &he):
-				status = he.Code
-			default:
-				status = 500
-			}
-		}
 
 		if (c.Path() == "/liveness" || c.Path() == "/readiness" || c.Path() == "/metrics") && status == 200 {
 			return err

@@ -2,58 +2,79 @@ package http
 
 import (
 	"errors"
+	"log/slog"
+	"net/http"
+	"strings"
+
 	"grow-together/pkg/apierror"
 	"grow-together/pkg/apiresponse"
 	"grow-together/pkg/log/sl"
 	"grow-together/pkg/requestid"
-	"log/slog"
-	"net/http"
 
 	"github.com/labstack/echo/v4"
 )
 
-func ErrorHandler(err error, c echo.Context) {
-	reqID := requestid.Get(c)
-
-	var he *echo.HTTPError
-	if errors.As(err, &he) {
-		if he.Code == http.StatusNotFound {
-			writeError(c, http.StatusNotFound, apierror.CodeNotFound, "resource not found", "Check the URL and HTTP method")
-			return
+// respondToErrors writes the response before outer middleware observes its status.
+func respondToErrors(next echo.HandlerFunc) echo.HandlerFunc {
+	return func(c echo.Context) error {
+		if err := next(c); err != nil {
+			c.Error(err)
 		}
-		if he.Code == http.StatusMethodNotAllowed {
-			writeError(c, http.StatusMethodNotAllowed, apierror.CodeMethodNotAllowed, "method not allowed", "Check the HTTP method and try again")
-			return
-		}
+		return nil
 	}
+}
 
-	var ae *apierror.Error
-	if errors.As(err, &ae) {
-		slog.Debug("responded with API error",
-			sl.Err(err),
-			slog.String("request_id", reqID),
-			slog.Int("status", ae.Status),
-			slog.String("error_code", string(ae.Code)),
-			slog.String("hint", ae.Hint),
-			slog.String("method", c.Request().Method),
-			slog.String("uri", c.Request().URL.Path),
-		)
-		writeError(c, ae.Status, ae.Code, ae.Message, ae.Hint)
+func ErrorHandler(err error, c echo.Context) {
+	if c.Response().Committed {
 		return
 	}
 
-	slog.Error("unhandled error",
-		sl.Err(err),
-		slog.String("request_id", reqID),
-		slog.String("method", c.Request().Method),
-		slog.String("uri", c.Request().URL.Path),
-		slog.String("client_ip", c.RealIP()),
-	)
-	writeError(c, http.StatusInternalServerError, apierror.CodeInternal, "internal server error", "Try again later or contact support")
-}
+	response := classifyError(err)
+	if response.Status >= http.StatusInternalServerError {
+		slog.Error("request failed",
+			sl.Err(err),
+			slog.String("request_id", requestid.Get(c)),
+			slog.Int("status", response.Status),
+			slog.String("method", c.Request().Method),
+			slog.String("uri", c.Request().URL.Path),
+		)
+	}
 
-func writeError(c echo.Context, status int, code apierror.Code, message, hint string) {
-	if err := apiresponse.Error(c, status, code, message, hint); err != nil {
+	if c.Request().Method == http.MethodHead {
+		err = c.NoContent(response.Status)
+	} else {
+		err = apiresponse.Error(c, response.Status, response.Code, response.Message, response.Hint)
+	}
+	if err != nil {
 		slog.Error("cannot write error response", sl.Err(err), slog.String("request_id", requestid.Get(c)))
 	}
+}
+
+func classifyError(err error) apierror.Error {
+	if ae, ok := errors.AsType[*apierror.Error](err); ok {
+		return *ae
+	}
+
+	if he, ok := errors.AsType[*echo.HTTPError](err); ok {
+		switch he.Code {
+		case http.StatusNotFound:
+			return apierror.Error{Status: he.Code, Code: apierror.CodeNotFound, Message: "resource not found", Hint: "Check the URL and HTTP method"}
+		case http.StatusMethodNotAllowed:
+			return apierror.Error{Status: he.Code, Code: apierror.CodeMethodNotAllowed, Message: "method not allowed", Hint: "Check the HTTP method and try again"}
+		case http.StatusRequestEntityTooLarge:
+			return apierror.Error{Status: he.Code, Code: apierror.CodePayloadTooLarge, Message: "request body too large", Hint: "Limit the request body to 4 MB"}
+		case http.StatusUnsupportedMediaType:
+			return apierror.Error{Status: he.Code, Code: apierror.CodeUnsupportedMediaType, Message: "unsupported media type", Hint: "Use Content-Type: application/json"}
+		case http.StatusServiceUnavailable:
+			return apierror.Error{Status: he.Code, Code: apierror.CodeUnavailable, Message: "service unavailable", Hint: "Try again later"}
+		}
+		if he.Code >= 400 && he.Code < 500 {
+			return apierror.Error{Status: he.Code, Code: apierror.CodeInvalidRequest, Message: strings.ToLower(http.StatusText(he.Code))}
+		}
+		if he.Code >= 500 && he.Code < 600 {
+			return apierror.Error{Status: he.Code, Code: apierror.CodeInternal, Message: "internal server error", Hint: "Try again later or contact support"}
+		}
+	}
+
+	return apierror.Error{Status: http.StatusInternalServerError, Code: apierror.CodeInternal, Message: "internal server error", Hint: "Try again later or contact support"}
 }
