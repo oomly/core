@@ -23,8 +23,8 @@ func TestLogCompleted(t *testing.T) {
 		})
 
 		req := httptest.NewRequest(http.MethodGet, "/test", nil)
-		req.Header.Set("X-Request-ID", "test-request-id")
 		rec := httptest.NewRecorder()
+		rec.Header().Set(echo.HeaderXRequestID, "test-request-id")
 		c := e.NewContext(req, rec)
 
 		err := middleware(c)
@@ -102,8 +102,8 @@ func TestLogCompleted(t *testing.T) {
 		})
 
 		req := httptest.NewRequest(http.MethodGet, "/test", nil)
-		req.Header.Set("X-Request-ID", "test-id")
 		rec := httptest.NewRecorder()
+		rec.Header().Set(echo.HeaderXRequestID, "test-id")
 		c := e.NewContext(req, rec)
 
 		err := middleware(c)
@@ -118,8 +118,8 @@ func TestLogCompleted(t *testing.T) {
 		})
 
 		req := httptest.NewRequest(http.MethodGet, "/test", nil)
-		req.Header.Set("X-Request-ID", "test-id")
 		rec := httptest.NewRecorder()
+		rec.Header().Set(echo.HeaderXRequestID, "test-id")
 		c := e.NewContext(req, rec)
 
 		err := middleware(c)
@@ -132,10 +132,10 @@ func TestLogCompleted(t *testing.T) {
 		})
 
 		req := httptest.NewRequest(http.MethodPost, "/api/users", nil)
-		req.Header.Set("X-Request-ID", "req-123")
 		req.Header.Set("User-Agent", "TestAgent/1.0")
 		req.Host = "example.com"
 		rec := httptest.NewRecorder()
+		rec.Header().Set(echo.HeaderXRequestID, "req-123")
 		c := e.NewContext(req, rec)
 		c.SetPath("/api/users")
 
@@ -150,8 +150,8 @@ func TestLogCompleted(t *testing.T) {
 		})
 
 		req := httptest.NewRequest(http.MethodGet, "/test", nil)
-		req.Header.Set("X-Request-ID", "test-id")
 		rec := httptest.NewRecorder()
+		rec.Header().Set(echo.HeaderXRequestID, "test-id")
 		c := e.NewContext(req, rec)
 
 		err := middleware(c)
@@ -173,8 +173,8 @@ func TestLogCompleted(t *testing.T) {
 			})
 
 			req := httptest.NewRequest(method, "/test", nil)
-			req.Header.Set("X-Request-ID", "test-id")
 			rec := httptest.NewRecorder()
+			rec.Header().Set(echo.HeaderXRequestID, "test-id")
 			c := e.NewContext(req, rec)
 
 			err := middleware(c)
@@ -190,8 +190,8 @@ func TestLogCompleted(t *testing.T) {
 		})
 
 		req := httptest.NewRequest(http.MethodGet, "/test", nil)
-		req.Header.Set("X-Request-ID", expectedID)
 		rec := httptest.NewRecorder()
+		rec.Header().Set(echo.HeaderXRequestID, expectedID)
 		c := e.NewContext(req, rec)
 
 		err := middleware(c)
@@ -205,8 +205,8 @@ func TestLogCompleted(t *testing.T) {
 
 		req := httptest.NewRequest(http.MethodGet, "/test", nil)
 		req.Header.Set("X-Real-IP", "203.0.113.42")
-		req.Header.Set("X-Request-ID", "test-id")
 		rec := httptest.NewRecorder()
+		rec.Header().Set(echo.HeaderXRequestID, "test-id")
 		c := e.NewContext(req, rec)
 
 		err := middleware(c)
@@ -219,8 +219,8 @@ func TestLogCompleted(t *testing.T) {
 		})
 
 		req := httptest.NewRequest(http.MethodGet, "/test", nil)
-		req.Header.Set("X-Request-ID", "test-id")
 		rec := httptest.NewRecorder()
+		rec.Header().Set(echo.HeaderXRequestID, "test-id")
 		c := e.NewContext(req, rec)
 
 		err := middleware(c)
@@ -237,11 +237,11 @@ func TestLogCompleted(t *testing.T) {
 		})
 
 		req := httptest.NewRequest(http.MethodPost, "/api/data", nil)
-		req.Header.Set("X-Request-ID", "integration-test-id")
 		req.Header.Set("User-Agent", "IntegrationTest/1.0")
 		req.Header.Set("X-Real-IP", "192.168.1.100")
 		req.Host = "api.example.com"
 		rec := httptest.NewRecorder()
+		rec.Header().Set(echo.HeaderXRequestID, "integration-test-id")
 		c := e.NewContext(req, rec)
 		c.SetPath("/api/data")
 

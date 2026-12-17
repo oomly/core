@@ -9,11 +9,7 @@ const headerRequestID = "X-Request-ID"
 
 func New(next echo.HandlerFunc) echo.HandlerFunc {
 	return func(c echo.Context) error {
-		rid := c.Request().Header.Get(headerRequestID)
-		if rid == "" {
-			rid = uuid.NewString()
-		}
-
+		rid := uuid.NewString()
 		c.Request().Header.Set(headerRequestID, rid)
 		c.Response().Header().Set(headerRequestID, rid)
 
@@ -22,5 +18,5 @@ func New(next echo.HandlerFunc) echo.HandlerFunc {
 }
 
 func Get(c echo.Context) string {
-	return c.Request().Header.Get(headerRequestID)
+	return c.Response().Header().Get(headerRequestID)
 }
