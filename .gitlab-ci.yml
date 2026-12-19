@@ -6,18 +6,21 @@ workflow:
 
 stages:
   - checks
+  - test
   - build-image
 
 default:
   image: golang:1.26-bookworm
 
-test:
-  stage: checks
+unit-tests:
+  stage: test
+  needs: []
   script:
     - make test
 
-integration:
-  stage: checks
+integration-tests:
+  stage: test
+  needs: []
   services:
     - name: postgres:17-alpine
       alias: db
