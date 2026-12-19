@@ -7,8 +7,14 @@
 - Handle errors explicitly and add context where it helps diagnose failures.
 - Format changed Go files with `gofmt`. After making changes, run `make ok` to build, lint, and test the implementation. Also run `go vet ./...` before finishing.
 
-## Git commits
+## Development workflow
 
-- Create commits only when the user explicitly asks;
-- Every commit message must follow the Conventional Commits format and fit on a single line;
+- Use short-lived branches from `master` and merge them back into `master`. See [Trunk Based Development](https://trunkbaseddevelopment.com/).
+- Cut releases by tagging commits on `master` with Git tags that follow [Semantic Versioning](https://semver.org/).
+- Branch names are flexible. Prefer a short description of the change, with an optional prefix such as `feat/`, `chore/`, `ci/` etc.
+
+### Git commits
+
+- Create commits only when the user explicitly asks.
+- Every commit message must follow [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/) and fit on a single line.
 - Do not add co-author attribution or trailers.
