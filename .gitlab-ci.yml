@@ -52,6 +52,48 @@ mocks:
         exit 1
       fi
 
+oasdiff:
+  stage: checks
+  allow_failure: true
+  variables:
+    GIT_DEPTH: "0"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      changes:
+        - api/openapi.yaml
+  script:
+    - |
+      spec=api/openapi.yaml
+      report=.build/oasdiff.md
+      base="${CI_MERGE_REQUEST_DIFF_BASE_SHA:?Missing merge request diff base}"
+      revision="${CI_MERGE_REQUEST_SOURCE_BRANCH_SHA:-$CI_COMMIT_SHA}"
+      mkdir -p .build
+      git cat-file -e "$base^{commit}"
+      git cat-file -e "$revision^{commit}"
+
+      if ! git cat-file -e "$base:$spec"; then
+        printf 'No previous OpenAPI specification to compare.\n' > "$report"
+        cat "$report"
+        exit 0
+      fi
+      if ! git cat-file -e "$revision:$spec"; then
+        printf 'Breaking change: the OpenAPI specification was removed.\n' > "$report"
+        cat "$report"
+        exit 1
+      fi
+
+      status=0
+      go run github.com/oasdiff/oasdiff@v1.38.0 breaking \
+        --fail-on ERR --format markdown --allow-external-refs=false \
+        "$base:$spec" "$revision:$spec" > "$report" || status=$?
+      cat "$report"
+      exit "$status"
+  artifacts:
+    when: always
+    expose_as: OpenAPI compatibility report
+    paths:
+      - .build/oasdiff.md
+
 build-image:
   stage: build-image
   image:

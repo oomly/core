@@ -109,6 +109,11 @@ leaves no diff.
 A separate integration job runs the HTTP/PostgreSQL tests with PostgreSQL 17
 and the race detector.
 
+Merge requests that change `api/openapi.yaml` run `oasdiff` against the merge
+request diff base. The **OpenAPI compatibility report** is available from the
+merge request. A confirmed breaking change is shown as a job warning. The
+pipeline continues and the warning does not block the merge.
+
 After the checks pass, `build-image` runs automatically for `master` and Git
 tags. For merge requests, run it manually. Every build publishes the image
 under the full commit SHA. A tag pipeline also publishes the same image under
