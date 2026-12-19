@@ -10,6 +10,7 @@ import (
 	"oomly/internal/transport/http/middleware"
 	"oomly/internal/usecase/users"
 	"oomly/pkg/requestid"
+	"oomly/pkg/validate"
 
 	v1 "oomly/internal/transport/http/v1"
 
@@ -27,6 +28,7 @@ func NewServer(c *config.Config, userUseCase *users.UseCase, checkReadiness func
 
 	e.HTTPErrorHandler = ErrorHandler
 	e.IPExtractor = echo.ExtractIPDirect()
+	e.Validator = validate.New()
 
 	e.Use(requestid.New)
 	e.Use(middleware.Metrics)

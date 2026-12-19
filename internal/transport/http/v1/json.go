@@ -37,6 +37,14 @@ func bindJSON[T any](c echo.Context, dst **T) error {
 	return nil
 }
 
+// bindValidatedJSON validates a request body after decoding it.
+func bindValidatedJSON[T any](c echo.Context, dst **T) error {
+	if err := bindJSON(c, dst); err != nil {
+		return err
+	}
+	return c.Validate(*dst)
+}
+
 func jsonError(err error) error {
 	if errors.Is(err, echo.ErrStatusRequestEntityTooLarge) {
 		return err

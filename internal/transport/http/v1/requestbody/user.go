@@ -3,6 +3,6 @@ package requestbody
 
 // User is the request body for creating or updating a user.
 type User struct {
-	Username    string `json:"username"`
-	DisplayName string `json:"display_name"`
+	Username    string `json:"username" validate:"required"`
+	DisplayName string `json:"display_name" validate:"required"`
 }

@@ -24,7 +24,7 @@ func userID(c echo.Context) (uuid.UUID, error) {
 
 func (r *Router) createUser(c echo.Context) error {
 	var input *requestbody.User
-	if bindErr := bindJSON(c, &input); bindErr != nil {
+	if bindErr := bindValidatedJSON(c, &input); bindErr != nil {
 		return bindErr
 	}
 	user, err := r.users.Create(c.Request().Context(), input.Username, input.DisplayName)
@@ -52,7 +52,7 @@ func (r *Router) updateUser(c echo.Context) error {
 		return err
 	}
 	var input *requestbody.User
-	if bindErr := bindJSON(c, &input); bindErr != nil {
+	if bindErr := bindValidatedJSON(c, &input); bindErr != nil {
 		return bindErr
 	}
 	user, err := r.users.Update(c.Request().Context(), id, input.Username, input.DisplayName)
