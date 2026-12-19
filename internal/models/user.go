@@ -17,9 +17,10 @@ var (
 
 // User is a stored user profile.
 type User struct {
-	ID          uuid.UUID `json:"id"`
-	Username    string    `json:"username"`
-	DisplayName string    `json:"display_name"`
-	CreatedAt   time.Time `json:"created_at"`
-	UpdatedAt   time.Time `json:"updated_at"`
+	ID           uuid.UUID
+	Username     string
+	DisplayName  string
+	CreatedAt    time.Time
+	UpdatedAt    time.Time
+	PasswordHash string
 }

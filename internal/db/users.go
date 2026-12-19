@@ -18,7 +18,10 @@ func (d *DB) CreateUser(ctx context.Context, username, displayName string) (mode
 	if err != nil {
 		return models.User{}, userError("create user", err)
 	}
-	return toUser(row), nil
+	return models.User{
+		ID: row.ID, Username: row.Username, DisplayName: row.DisplayName,
+		CreatedAt: row.CreatedAt, UpdatedAt: row.UpdatedAt,
+	}, nil
 }
 
 func (d *DB) GetUser(ctx context.Context, id uuid.UUID) (models.User, error) {
@@ -26,7 +29,10 @@ func (d *DB) GetUser(ctx context.Context, id uuid.UUID) (models.User, error) {
 	if err != nil {
 		return models.User{}, userError("get user", err)
 	}
-	return toUser(row), nil
+	return models.User{
+		ID: row.ID, Username: row.Username, DisplayName: row.DisplayName,
+		CreatedAt: row.CreatedAt, UpdatedAt: row.UpdatedAt,
+	}, nil
 }
 
 func (d *DB) UpdateUser(ctx context.Context, id uuid.UUID, username, displayName string) (models.User, error) {
@@ -34,7 +40,10 @@ func (d *DB) UpdateUser(ctx context.Context, id uuid.UUID, username, displayName
 	if err != nil {
 		return models.User{}, userError("update user", err)
 	}
-	return toUser(row), nil
+	return models.User{
+		ID: row.ID, Username: row.Username, DisplayName: row.DisplayName,
+		CreatedAt: row.CreatedAt, UpdatedAt: row.UpdatedAt,
+	}, nil
 }
 
 func (d *DB) DeleteUser(ctx context.Context, id uuid.UUID) error {
@@ -46,13 +55,6 @@ func (d *DB) DeleteUser(ctx context.Context, id uuid.UUID) error {
 		return models.ErrUserNotFound
 	}
 	return nil
-}
-
-func toUser(row dbsql.User) models.User {
-	return models.User{
-		ID: row.ID, Username: row.Username, DisplayName: row.DisplayName,
-		CreatedAt: row.CreatedAt, UpdatedAt: row.UpdatedAt,
-	}
 }
 
 func userError(operation string, err error) error {

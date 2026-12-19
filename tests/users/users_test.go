@@ -33,6 +33,7 @@ func TestUserLifecycle(t *testing.T) {
 	server := testenv.NewServer(t, database)
 	res := testenv.Request(t, server, http.MethodPost, "/api/v1/users/", `{"username":" alice ","display_name":" Alice "}`, "application/json; charset=utf-8")
 	created := testenv.Resource[userResponse](t, res, http.StatusCreated)
+	require.Len(t, testenv.Resource[map[string]json.RawMessage](t, res, http.StatusCreated), 5)
 	require.NotEqual(t, uuid.Nil, created.ID)
 	require.Equal(t, "alice", created.Username)
 	require.Equal(t, "Alice", created.DisplayName)

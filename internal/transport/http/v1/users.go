@@ -4,6 +4,8 @@ import (
 	"errors"
 	"net/http"
 	"oomly/internal/models"
+	"oomly/internal/transport/http/v1/requestbody"
+	"oomly/internal/transport/http/v1/responsebody"
 	"oomly/internal/usecase/users"
 	"oomly/pkg/apierror"
 	"oomly/pkg/apiresponse"
@@ -11,11 +13,6 @@ import (
 	"github.com/google/uuid"
 	"github.com/labstack/echo/v4"
 )
-
-type userInput struct {
-	Username    string `json:"username"`
-	DisplayName string `json:"display_name"`
-}
 
 func userID(c echo.Context) (uuid.UUID, error) {
 	id, err := uuid.Parse(c.Param("id"))
@@ -26,7 +23,7 @@ func userID(c echo.Context) (uuid.UUID, error) {
 }
 
 func (r *Router) createUser(c echo.Context) error {
-	var input *userInput
+	var input *requestbody.User
 	if bindErr := bindJSON(c, &input); bindErr != nil {
 		return bindErr
 	}
@@ -34,7 +31,7 @@ func (r *Router) createUser(c echo.Context) error {
 	if err != nil {
 		return userAPIError(err)
 	}
-	return apiresponse.Resource(c, http.StatusCreated, user)
+	return apiresponse.Resource(c, http.StatusCreated, responsebody.NewUser(user))
 }
 
 func (r *Router) getUser(c echo.Context) error {
@@ -46,7 +43,7 @@ func (r *Router) getUser(c echo.Context) error {
 	if err != nil {
 		return userAPIError(err)
 	}
-	return apiresponse.Resource(c, http.StatusOK, user)
+	return apiresponse.Resource(c, http.StatusOK, responsebody.NewUser(user))
 }
 
 func (r *Router) updateUser(c echo.Context) error {
@@ -54,7 +51,7 @@ func (r *Router) updateUser(c echo.Context) error {
 	if err != nil {
 		return err
 	}
-	var input *userInput
+	var input *requestbody.User
 	if bindErr := bindJSON(c, &input); bindErr != nil {
 		return bindErr
 	}
@@ -62,7 +59,7 @@ func (r *Router) updateUser(c echo.Context) error {
 	if err != nil {
 		return userAPIError(err)
 	}
-	return apiresponse.Resource(c, http.StatusOK, user)
+	return apiresponse.Resource(c, http.StatusOK, responsebody.NewUser(user))
 }
 
 func (r *Router) deleteUser(c echo.Context) error {

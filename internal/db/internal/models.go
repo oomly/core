@@ -8,12 +8,21 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
+type Session struct {
+	TokenHash []byte
+	UserID    uuid.UUID
+	ExpiresAt time.Time
+}
+
 type User struct {
-	ID          uuid.UUID
-	Username    string
-	DisplayName string
-	CreatedAt   time.Time
-	UpdatedAt   time.Time
+	ID           uuid.UUID
+	Username     string
+	DisplayName  string
+	CreatedAt    time.Time
+	UpdatedAt    time.Time
+	Email        pgtype.Text
+	PasswordHash pgtype.Text
 }
