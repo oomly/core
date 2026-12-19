@@ -14,13 +14,26 @@ default:
 test:
   stage: checks
   script:
-    - make test GO_TEST_FLAGS="-race -cover"
+    - make test
+
+integration:
+  stage: checks
+  services:
+    - name: postgres:17-alpine
+      alias: db
+  variables:
+    POSTGRES_DB: oomly_test
+    POSTGRES_USER: postgres
+    POSTGRES_PASSWORD: integration_test
+    TEST_DATABASE_URL: postgres://postgres:integration_test@db:5432/oomly_test?sslmode=disable
+  script:
+    - make test-integration
 
 lint:
   stage: checks
   script:
     - make lint
-    - go vet ./...
+    - go vet -tags=integration ./...
 
 build:
   stage: checks

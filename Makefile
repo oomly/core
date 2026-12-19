@@ -1,4 +1,4 @@
-.PHONY: build run test lint ok clean generate generate-mocks
+.PHONY: build run test test-integration lint ok clean generate generate-mocks
 
 SQLC ?= go run github.com/sqlc-dev/sqlc/cmd/sqlc@v1.29.0
 GOLANGCI_LINT ?= go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.12.2
@@ -13,10 +13,15 @@ run:
 	go run -ldflags "$(VERSION_FLAGS)" ./cmd/api
 
 test: generate-mocks
-	go test $(GO_TEST_FLAGS) ./...
+	go test -race -cover ./...
+
+test-integration:
+	@test -n "$$TEST_DATABASE_URL" || { echo "TEST_DATABASE_URL is required"; exit 1; }
+	go test -race -tags=integration -count=1 -timeout=2m \
+		-coverpkg=./internal/db/...,./internal/transport/http/...,./internal/usecase/users ./tests/...
 
 lint: generate-mocks
-	$(GOLANGCI_LINT) run ./...
+	$(GOLANGCI_LINT) run --build-tags integration ./...
 
 ok:
 	$(MAKE) build

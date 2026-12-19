@@ -65,16 +65,49 @@ the Git commit and branch in the binary for startup logs.
 `make lint` checks for bugs, unchecked errors, and Go formatting issues using the
 version of golangci-lint pinned in the Makefile.
 
-Unit tests live alongside their packages. Run them with `make test`. The Makefile
-generates mocks before testing and linting. To generate only the mocks, run
-`make generate-mocks`. Each mockgen directive lives in the package that owns
-the interface and generates files in its ignored `mocks/` directory.
+Unit tests live alongside their packages. Run them with `make test` to enable
+the race detector and measure statement coverage. The Makefile generates mocks
+before testing and linting.
+To generate only the mocks, run `make generate-mocks`. Each mockgen directive
+lives in the package that owns the interface and generates files in its ignored
+`mocks/` directory.
+
+### Integration tests
+
+Integration tests live in `tests` and use the `integration` build
+tag. The `users` suite covers CRUD, persistence, duplicate usernames (including
+concurrent writes), JSON and name validation, and Unicode limits. The `http`
+suite covers the HTTP protocol, response envelopes, health endpoints, and
+database failure responses. Both use the shared setup in
+`tests/internal/testenv`.
+
+Use a dedicated PostgreSQL 14+ test database. Set `TEST_DATABASE_URL` to a
+`postgres://` or `postgresql://` URL for a role allowed to create schemas:
+
+```sh
+export TEST_DATABASE_URL='postgres://postgres:postgres@127.0.0.1:5432/oomly_test?sslmode=disable'
+make test-integration
+```
+
+Each database test creates a unique schema, applies the current `*.up.sql`
+migrations, and drops only that schema during cleanup. No manual migrations are
+needed. Tests never fall back to `DATABASE_URL`. Avoid using a production database;
+an interrupted test process can leave its test schema behind.
+
+`make test` and plain `go test ./...` run unit tests by default.
+`make test-integration` enables the build tag, runs with the race detector,
+measures application coverage, and requires `TEST_DATABASE_URL`.
+To run the HTTP-only protocol test without PostgreSQL, use
+`go test -tags=integration ./tests/http -run '^TestHTTPProtocol$'`.
 
 ## GitLab CI
 
 Pushes to `master`, merge requests, and Git tag pushes run unit tests with the
 race detector, lint, build the Go binary, and check that `make generate`
 leaves no diff.
+
+A separate integration job runs the HTTP/PostgreSQL tests with PostgreSQL 17
+and the race detector.
 
 After the checks pass, `build-image` runs automatically for `master` and Git
 tags. For merge requests, run it manually. Every build publishes the image
