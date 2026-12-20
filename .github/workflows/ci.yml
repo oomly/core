@@ -71,6 +71,9 @@ jobs:
         with:
           ref: ${{ needs.revision.outputs.sha }}
           persist-credentials: false
+      - name: Trust the mounted Git workspace
+        if: matrix.check == 'build' || matrix.check == 'mocks'
+        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
       - if: matrix.check == 'unit-tests'
         run: make test
       - if: matrix.check == 'lint'
@@ -128,6 +131,8 @@ jobs:
           ref: ${{ needs.revision.outputs.sha }}
           fetch-depth: 0
           persist-credentials: false
+      - name: Trust the mounted Git workspace
+        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
       - name: Check OpenAPI compatibility
         id: oasdiff
         env:
