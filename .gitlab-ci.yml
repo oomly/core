@@ -133,6 +133,7 @@ build-image:
         --frontend dockerfile.v0 \
         --local context=. \
         --local dockerfile=. \
+        --opt 'platform=linux/amd64,linux/arm64' \
         --opt "build-arg:COMMIT=$CI_COMMIT_SHORT_SHA" \
         --opt "build-arg:BRANCH=$CI_COMMIT_REF_NAME" \
         --output "type=image,\"name=$image_names\",push=true"
