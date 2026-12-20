@@ -100,40 +100,17 @@ measures application coverage, and requires `TEST_DATABASE_URL`.
 To run the HTTP-only protocol test without PostgreSQL, use
 `go test -tags=integration ./tests/http -run '^TestHTTPProtocol$'`.
 
-## GitLab CI
+## CI
 
-Pushes to `master`, merge requests, and Git tag pushes run the `checks` and
-`test` stages in parallel. The `checks` stage runs lint, builds the Go binary,
-and verifies that `make generate` leaves no diff. The `test` stage runs
-`unit-tests` and `integration-tests` with the race detector. Integration tests
-use PostgreSQL 17.
+Pull and merge requests, pushes to `master`, and Git tag pushes trigger CI.
+It builds the Go binary, runs lint and `go vet`, and verifies that
+`make generate` leaves no diff. Unit and integration tests run with the race
+detector. Integration tests use PostgreSQL 17.
 
-Merge requests that change `api/openapi.yaml` run `oasdiff` against the merge
-request diff base. The **OpenAPI compatibility report** is available from the
-merge request. A confirmed breaking change is shown as a job warning. The
-pipeline continues and the warning does not block the merge.
+Changes to `api/openapi.yaml` in a pull or merge request trigger an advisory
+OpenAPI compatibility check. The report is available as a CI artifact.
 
-After the checks and tests pass, `build-image` runs automatically for
-`master` and Git tags. For merge requests, run it manually. Every build
-publishes the image under the full commit SHA. A tag pipeline also publishes the
-same image under the Git tag name, such as `v1.2.3`. Use a Git tag that is valid
-as a container image tag.
-
-Enable the project's GitLab Container Registry and use a runner that can run
-rootless BuildKit. GitLab supplies the registry credentials to the job.
-
-## GitHub Actions
-
-The **CI** workflow runs the same checks on pull requests, pushes to `master`,
-and Git tag pushes. When a pull request changes `api/openapi.yaml`, the workflow
-uploads an **OpenAPI compatibility report** as a workflow artifact. The
-compatibility check is advisory.
-
-After the required checks pass, pushes to `master` and Git tags publish to
-`ghcr.io/oomly/core` using `GITHUB_TOKEN`. Images are tagged with the full
-commit SHA and, for Git tag pushes, the Git tag name.
-
-To publish a pull request image manually, open **Actions → CI → Run workflow**,
-select `master`, and enter the number of an open pull request from this
-repository. The workflow reruns the checks for the current pull request commit
-before publishing its image by SHA. Pull requests from forks run the checks.
+After the required checks pass, pushes to `master` and Git tag pushes publish a
+container image automatically. For pull and merge requests from this
+repository, publication requires a manual action in CI. Images carry the full
+commit SHA as a tag. Git tag builds also use the Git tag name, such as `v1.2.3`.

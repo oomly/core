@@ -7,12 +7,6 @@ on:
       - master
     tags:
       - '**'
-  workflow_dispatch:
-    inputs:
-      pull_request:
-        description: Open pull request number from this repository
-        required: true
-        type: string
 
 permissions:
   contents: read
@@ -20,8 +14,6 @@ permissions:
 jobs:
   revision:
     runs-on: ubuntu-latest
-    permissions:
-      pull-requests: read
     outputs:
       sha: ${{ steps.revision.outputs.sha }}
       branch: ${{ steps.revision.outputs.branch }}
@@ -29,33 +21,11 @@ jobs:
     steps:
       - id: revision
         env:
-          GH_TOKEN: ${{ github.token }}
-          PR_NUMBER: ${{ inputs.pull_request }}
-          PR_HEAD: ${{ github.event.pull_request.head.sha }}
-          PR_BRANCH: ${{ github.head_ref }}
-          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          BRANCH: ${{ github.head_ref || github.ref_name }}
+          BASE: ${{ github.event.pull_request.base.sha }}
         run: |
-          case "$GITHUB_EVENT_NAME" in
-            workflow_dispatch)
-              if [[ ! "$PR_NUMBER" =~ ^[1-9][0-9]*$ ]]; then
-                echo "::error::Enter a valid pull request number."
-                exit 1
-              fi
-              pr=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER")
-              if ! jq -e --arg repo "$GITHUB_REPOSITORY" \
-                '.state == "open" and .head.repo.full_name == $repo' <<< "$pr" >/dev/null; then
-                echo "::error::Image publishing requires an open pull request from this repository."
-                exit 1
-              fi
-              jq -r '"sha=\(.head.sha)\nbranch=\(.head.ref)\nbase=\(.base.sha)"' <<< "$pr" >> "$GITHUB_OUTPUT"
-              ;;
-            pull_request)
-              printf 'sha=%s\nbranch=%s\nbase=%s\n' "$PR_HEAD" "$PR_BRANCH" "$PR_BASE" >> "$GITHUB_OUTPUT"
-              ;;
-            push)
-              printf 'sha=%s\nbranch=%s\n' "$GITHUB_SHA" "$GITHUB_REF_NAME" >> "$GITHUB_OUTPUT"
-              ;;
-          esac
+          printf 'sha=%s\nbranch=%s\nbase=%s\n' "$SHA" "$BRANCH" "$BASE" >> "$GITHUB_OUTPUT"
 
   checks:
     name: ${{ matrix.check }}
@@ -179,10 +149,12 @@ jobs:
 
   build-image:
     if: >-
-      !cancelled() && github.event_name != 'pull_request' &&
+      !cancelled() &&
+      (github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository) &&
       needs.checks.result == 'success' && needs.integration-tests.result == 'success'
     needs: [revision, checks, integration-tests, oasdiff]
     runs-on: ubuntu-latest
+    environment: ${{ github.event_name == 'pull_request' && 'pr-image' || 'image-publication' }}
     permissions:
       contents: read
       packages: write
