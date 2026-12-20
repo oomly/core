@@ -111,6 +111,8 @@ Changes to `api/openapi.yaml` in a pull or merge request trigger an advisory
 OpenAPI compatibility check. The report is available as a CI artifact.
 
 After the required checks pass, pushes to `master` and Git tag pushes publish a
-container image automatically. For pull and merge requests from this
-repository, publication requires a manual action in CI. Images carry the full
-commit SHA as a tag. Git tag builds also use the Git tag name, such as `v1.2.3`.
+container image automatically. GitHub also builds images automatically for pull
+requests and publishes them when the workflow token has registry write access.
+GitLab merge requests build and publish images manually. Published images carry
+the full commit SHA as a tag. Git tag builds also use the Git tag name, such as
+`v1.2.3`.
