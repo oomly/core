@@ -121,3 +121,19 @@ as a container image tag.
 
 Enable the project's GitLab Container Registry and use a runner that can run
 rootless BuildKit. GitLab supplies the registry credentials to the job.
+
+## GitHub Actions
+
+The **CI** workflow runs the same checks on pull requests, pushes to `master`,
+and Git tag pushes. When a pull request changes `api/openapi.yaml`, the workflow
+uploads an **OpenAPI compatibility report** as a workflow artifact. The
+compatibility check is advisory.
+
+After the required checks pass, pushes to `master` and Git tags publish to
+`ghcr.io/oomly/core` using `GITHUB_TOKEN`. Images are tagged with the full
+commit SHA and, for Git tag pushes, the Git tag name.
+
+To publish a pull request image manually, open **Actions → CI → Run workflow**,
+select `master`, and enter the number of an open pull request from this
+repository. The workflow reruns the checks for the current pull request commit
+before publishing its image by SHA. Pull requests from forks run the checks.
