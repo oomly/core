@@ -100,24 +100,20 @@ measures application coverage, and requires `TEST_DATABASE_URL`.
 To run the HTTP-only protocol test without PostgreSQL, use
 `go test -tags=integration ./tests/http -run '^TestHTTPProtocol$'`.
 
-## GitLab CI
+## CI
 
-Pushes to `master`, merge requests, and Git tag pushes run the `checks` and
-`test` stages in parallel. The `checks` stage runs lint, builds the Go binary,
-and verifies that `make generate` leaves no diff. The `test` stage runs
-`unit-tests` and `integration-tests` with the race detector. Integration tests
-use PostgreSQL 17.
+Pull and merge requests, pushes to `master`, and Git tag pushes trigger CI.
+It builds the Go binary, runs lint and `go vet`, and verifies that
+`make generate` leaves no diff. Unit and integration tests run with the race
+detector. Integration tests use PostgreSQL 17.
 
-Merge requests that change `api/openapi.yaml` run `oasdiff` against the merge
-request diff base. The **OpenAPI compatibility report** is available from the
-merge request. A confirmed breaking change is shown as a job warning. The
-pipeline continues and the warning does not block the merge.
+Changes to `api/openapi.yaml` in a pull or merge request trigger an advisory
+OpenAPI compatibility check. The report is available as a CI artifact.
 
-After the checks and tests pass, `build-image` runs automatically for
-`master` and Git tags. For merge requests, run it manually. Every build
-publishes the image under the full commit SHA. A tag pipeline also publishes the
-same image under the Git tag name, such as `v1.2.3`. Use a Git tag that is valid
-as a container image tag.
-
-Enable the project's GitLab Container Registry and use a runner that can run
-rootless BuildKit. GitLab supplies the registry credentials to the job.
+After the required checks pass, pushes to `master` and Git tag pushes publish a
+container image automatically. GitHub also builds images automatically for pull
+requests and publishes them when the workflow token has registry write access.
+GitLab merge requests build and publish images manually. Published images
+support `linux/amd64` and `linux/arm64` under the same tag. Each image is tagged
+with the full commit SHA. Git tag builds also use the Git tag name, such as
+`v1.2.3`.

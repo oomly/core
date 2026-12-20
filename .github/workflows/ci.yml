@@ -1,0 +1,196 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches:
+      - master
+    tags:
+      - '**'
+
+permissions:
+  contents: read
+
+jobs:
+  revision:
+    runs-on: ubuntu-latest
+    outputs:
+      sha: ${{ steps.revision.outputs.sha }}
+      branch: ${{ steps.revision.outputs.branch }}
+      base: ${{ steps.revision.outputs.base }}
+    steps:
+      - id: revision
+        env:
+          SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          BRANCH: ${{ github.head_ref || github.ref_name }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          printf 'sha=%s\nbranch=%s\nbase=%s\n' "$SHA" "$BRANCH" "$BASE" >> "$GITHUB_OUTPUT"
+
+  checks:
+    name: ${{ matrix.check }}
+    needs: revision
+    runs-on: ubuntu-latest
+    container: golang:1.26-bookworm
+    strategy:
+      fail-fast: false
+      matrix:
+        check: [unit-tests, lint, build, mocks]
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ needs.revision.outputs.sha }}
+          persist-credentials: false
+      - name: Trust the mounted Git workspace
+        if: matrix.check == 'build' || matrix.check == 'mocks'
+        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+      - if: matrix.check == 'unit-tests'
+        run: make test
+      - if: matrix.check == 'lint'
+        run: |
+          make lint
+          go vet -tags=integration ./...
+      - if: matrix.check == 'build'
+        env:
+          BRANCH: ${{ needs.revision.outputs.branch }}
+        run: make build COMMIT="$(git rev-parse --short=8 HEAD)" BRANCH="$BRANCH"
+      - if: matrix.check == 'mocks'
+        run: |
+          make generate
+          git diff --exit-code
+          untracked=$(git ls-files --others --exclude-standard -- internal/db/internal)
+          if [ -n "$untracked" ]; then
+            printf 'Untracked generated files:\n%s\n' "$untracked"
+            exit 1
+          fi
+
+  integration-tests:
+    needs: revision
+    runs-on: ubuntu-latest
+    container: golang:1.26-bookworm
+    services:
+      db:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: oomly_test
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: integration_test
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1 -U postgres -d oomly_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ needs.revision.outputs.sha }}
+          persist-credentials: false
+      - run: make test-integration
+        env:
+          TEST_DATABASE_URL: postgres://postgres:integration_test@db:5432/oomly_test?sslmode=disable
+
+  oasdiff:
+    if: github.event_name != 'push'
+    needs: revision
+    runs-on: ubuntu-latest
+    container: golang:1.26-bookworm
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ needs.revision.outputs.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Trust the mounted Git workspace
+        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+      - name: Check OpenAPI compatibility
+        id: oasdiff
+        env:
+          BASE_SHA: ${{ needs.revision.outputs.base }}
+        run: |
+          spec=api/openapi.yaml
+          report=.build/oasdiff.md
+          revision=$(git rev-parse HEAD)
+          base=$(git merge-base "$BASE_SHA" "$revision")
+          changed=$(git diff --name-only "$base" "$revision" -- "$spec")
+          if [ -z "$changed" ]; then
+            exit 0
+          fi
+
+          mkdir -p .build
+          echo "report=$report" >> "$GITHUB_OUTPUT"
+          if ! git cat-file -e "$base:$spec"; then
+            printf 'No previous OpenAPI specification to compare.\n' > "$report"
+            cat "$report"
+            exit 0
+          fi
+          if ! git cat-file -e "$revision:$spec"; then
+            printf 'Breaking change: the OpenAPI specification was removed.\n' > "$report"
+            printf '::warning::%s\n' "$(cat "$report")"
+            exit 1
+          fi
+
+          status=0
+          go run github.com/oasdiff/oasdiff@v1.38.0 breaking \
+            --fail-on ERR --format markdown --allow-external-refs=false \
+            "$base:$spec" "$revision:$spec" > "$report" || status=$?
+          cat "$report"
+          if [ "$status" -ne 0 ]; then
+            echo "::warning::OpenAPI compatibility check failed. See the workflow artifact."
+          fi
+          exit "$status"
+      - name: Upload OpenAPI compatibility report
+        if: always() && steps.oasdiff.outputs.report != ''
+        uses: actions/upload-artifact@v6
+        with:
+          name: OpenAPI compatibility report
+          path: ${{ steps.oasdiff.outputs.report }}
+          include-hidden-files: true
+
+  build-image:
+    if: >-
+      !cancelled() &&
+      needs.checks.result == 'success' && needs.integration-tests.result == 'success'
+    needs: [revision, checks, integration-tests, oasdiff]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ needs.revision.outputs.sha }}
+          persist-credentials: false
+      - uses: docker/setup-buildx-action@v4
+      - name: Log in to GitHub Container Registry
+        id: registry
+        if: >-
+          github.event_name == 'push' ||
+          (github.event.pull_request.head.repo.full_name == github.repository &&
+          github.event.pull_request.user.login != 'dependabot[bot]')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: printf '%s' "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+      - name: Build container image
+        env:
+          BRANCH: ${{ needs.revision.outputs.branch }}
+          PUBLISH_IMAGE: ${{ steps.registry.outcome == 'success' }}
+        run: |
+          image="ghcr.io/$(printf '%s' "$GITHUB_REPOSITORY" | LC_ALL=C tr '[:upper:]' '[:lower:]')"
+          revision=$(git rev-parse HEAD)
+          tags=(--tag "$image:$revision")
+          output=--output=type=cacheonly
+          if [[ "$PUBLISH_IMAGE" == true ]]; then
+            output=--push
+          fi
+          if [[ "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF_TYPE" == tag && "$GITHUB_REF_NAME" != "$revision" ]]; then
+            if ! LC_ALL=C grep -Eq '^[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}$' <<< "$GITHUB_REF_NAME"; then
+              printf 'Git tag "%s" is not a valid container image tag.\n' "$GITHUB_REF_NAME" >&2
+              exit 1
+            fi
+            tags+=(--tag "$image:$GITHUB_REF_NAME")
+          fi
+          docker buildx build --platform linux/amd64,linux/arm64 "$output" "${tags[@]}" \
+            --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
+            --build-arg "COMMIT=$(git rev-parse --short=8 HEAD)" \
+            --build-arg "BRANCH=$BRANCH" .
