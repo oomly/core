@@ -48,6 +48,29 @@ See [the OpenAPI specification](api/openapi.yaml) for schemas and error response
 
 Send both `username` (1–64 characters) and `display_name` (1–100 characters) as `application/json` for POST and PUT. The API trims surrounding whitespace. PostgreSQL assigns the UUID and creation timestamp, and the update query refreshes `updated_at`. An existing username returns `409 Conflict`. A missing user returns `404 Not Found`.
 
+## Calendars
+
+Book a meeting with one other user using `POST /api/v1/meetings`.
+Replace the example IDs with two existing user IDs.
+
+```json
+{
+  "organizer_id": "45353598-d339-49f3-a832-372260ad546f",
+  "participant_ids": ["4214c33e-f175-4187-8cb7-de39e1a61cda"],
+  "starts_at": "2030-01-01T10:00:00Z",
+  "ends_at": "2030-01-01T11:00:00Z"
+}
+```
+
+The API returns the meeting (201) or a conflict (409) if either user is busy.
+Adjacent meetings are allowed. Deleting the organizer cancels the meeting.
+Deleting the invitee removes only their participation and leaves the organizer booked.
+The API currently trusts the supplied organizer ID and does not restrict calendar access.
+
+`GET /api/v1/users/{id}/calendar?from=2030-01-01T00:00:00Z&to=2030-01-02T00:00:00Z`
+returns meetings overlapping the requested half-open interval, ordered by start time.
+Use RFC3339 timestamps for both bounds. An empty calendar returns an empty array in `data`.
+
 ## Database code generation
 
 Run `make generate` after changing a file in `migrations/` or `internal/db/queries/`. sqlc writes the Go query code to `internal/db/internal`. The surrounding `internal/db` package exposes the database API.

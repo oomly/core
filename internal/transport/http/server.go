@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"oomly/internal/config"
 	"oomly/internal/transport/http/middleware"
+	"oomly/internal/usecase/calendars"
 	"oomly/internal/usecase/users"
 	"oomly/pkg/requestid"
 	"oomly/pkg/validate"
@@ -23,7 +24,7 @@ type Server struct {
 	http *http.Server
 }
 
-func NewServer(c *config.Config, userUseCase *users.UseCase, checkReadiness func(context.Context) error) *Server {
+func NewServer(c *config.Config, userUseCase *users.UseCase, calendarUseCase *calendars.UseCase, checkReadiness func(context.Context) error) *Server {
 	e := echo.New()
 
 	e.HTTPErrorHandler = ErrorHandler
@@ -56,7 +57,7 @@ func NewServer(c *config.Config, userUseCase *users.UseCase, checkReadiness func
 
 	api := e.Group("/api")
 	v1Group := api.Group("/v1")
-	v1Router := v1.NewRouter(userUseCase)
+	v1Router := v1.NewRouter(userUseCase, calendarUseCase)
 	v1Router.Register(v1Group)
 
 	return &Server{

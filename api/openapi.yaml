@@ -2,16 +2,94 @@ openapi: 3.1.0
 info:
   title: Oomly API
   version: 1.0.0
-  description: Manage user profiles and check service health.
+  description: Manage calendars and user profiles and check service health.
 servers:
   - url: http://127.0.0.1:8080
     description: Local development
 tags:
+  - name: Calendars
   - name: Users
   - name: Echo
   - name: Operations
 security: []
 paths:
+  /api/v1/meetings:
+    post:
+      operationId: bookMeeting
+      tags: [Calendars]
+      summary: Book a meeting with one other user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MeetingInput'
+      responses:
+        '201':
+          description: The meeting appears in both calendars.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Resource'
+                  - properties:
+                      data:
+                        $ref: '#/components/schemas/Meeting'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/UserNotFound'
+        '409':
+          description: At least one participant is busy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+  /api/v1/users/{id}/calendar:
+    get:
+      operationId: listMeetings
+      tags: [Calendars]
+      summary: List meetings overlapping the period from inclusive start to exclusive end
+      parameters:
+        - $ref: '#/components/parameters/UserID'
+        - name: from
+          in: query
+          required: true
+          schema: {type: string, format: date-time}
+        - name: to
+          in: query
+          required: true
+          schema: {type: string, format: date-time}
+      responses:
+        '200':
+          description: Meetings ordered by start time.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [kind, request_id, data, meta]
+                properties:
+                  kind: {type: string, const: collection}
+                  request_id: {type: string}
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Meeting'
+                  meta:
+                    type: object
+                    required: [offset, limit, total]
+                    properties:
+                      offset: {type: integer}
+                      limit: {type: integer}
+                      total: {type: integer}
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/UserNotFound'
   /api/v1/users:
     post:
       operationId: createUser
@@ -226,6 +304,31 @@ components:
             username: alice
             display_name: Alice
   schemas:
+    MeetingFields:
+      type: object
+      required: [organizer_id, participant_ids, starts_at, ends_at]
+      properties:
+        organizer_id: {type: string, format: uuid}
+        participant_ids:
+          description: Excludes the organizer. Empty if the invitee was deleted.
+          type: array
+          maxItems: 1
+          items: {type: string, format: uuid}
+        starts_at: {type: string, format: date-time}
+        ends_at: {type: string, format: date-time, description: Must be later than starts_at.}
+    MeetingInput:
+      allOf:
+        - $ref: '#/components/schemas/MeetingFields'
+        - properties:
+            participant_ids: {minItems: 1}
+    Meeting:
+      allOf:
+        - $ref: '#/components/schemas/MeetingFields'
+        - type: object
+          required: [id, created_at]
+          properties:
+            id: {type: string, format: uuid}
+            created_at: {type: string, format: date-time}
     UserInput:
       type: object
       required: [username, display_name]
