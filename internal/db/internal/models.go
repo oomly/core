@@ -11,6 +11,19 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+type Meeting struct {
+	ID          uuid.UUID
+	OrganizerID uuid.UUID
+	StartsAt    time.Time
+	EndsAt      time.Time
+	CreatedAt   time.Time
+}
+
+type MeetingParticipant struct {
+	MeetingID uuid.UUID
+	UserID    uuid.UUID
+}
+
 type Session struct {
 	TokenHash []byte
 	UserID    uuid.UUID

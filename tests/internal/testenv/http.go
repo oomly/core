@@ -11,6 +11,7 @@ import (
 	"oomly/internal/config"
 	"oomly/internal/db"
 	httpserver "oomly/internal/transport/http"
+	"oomly/internal/usecase/calendars"
 	"oomly/internal/usecase/users"
 	"oomly/pkg/apierror"
 	"strings"
@@ -25,9 +26,11 @@ import (
 // NewServer starts the application HTTP handler on a local test server.
 func NewServer(t *testing.T, database *db.DB) *httptest.Server {
 	t.Helper()
+	var calendarUseCase *calendars.UseCase
 	var useCase *users.UseCase
 	var readiness func(context.Context) error
 	if database != nil {
+		calendarUseCase = calendars.New(database)
 		useCase = users.New(database)
 		readiness = database.Ping
 	}
@@ -35,7 +38,7 @@ func NewServer(t *testing.T, database *db.DB) *httptest.Server {
 		Env:    config.EnvProduction,
 		Server: config.Server{Timeout: 5 * time.Second, IdleTimeout: 10 * time.Second},
 	}
-	server := httptest.NewServer(httpserver.NewServer(cfg, useCase, readiness).Handler())
+	server := httptest.NewServer(httpserver.NewServer(cfg, useCase, calendarUseCase, readiness).Handler())
 	server.Client().Timeout = 10 * time.Second
 	t.Cleanup(server.Close)
 	return server
